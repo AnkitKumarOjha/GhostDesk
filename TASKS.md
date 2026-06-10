@@ -21,7 +21,7 @@ SPEC.md is the source of truth · never violate CLAUDE.md guardrails.
 
 - [x] A1. Scaffold Next.js (App Router) + TypeScript + Tailwind + shadcn/ui;
       Vitest configured; .gitignore; README stub with run instructions. (SPEC §9)
-- [ ] A2. Drizzle + Supabase wiring; db/schema.ts with the COMPLETE schema —
+- [x] A2. Drizzle + Supabase wiring; db/schema.ts with the COMPLETE schema —
       every table in SPEC §7 — plus initial migration, checked in.
 - [ ] A3. Supabase auth (email magic link); protected /app layout; on first
       login create users + workspaces rows (plan=solo, founding=false).

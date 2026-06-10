@@ -15,7 +15,9 @@
       "Bash(npx -y shadcn@latest add button card input label textarea select dialog badge table tabs dropdown-menu separator -y -s)",
       "Bash(npm run *)",
       "Bash(git add *)",
-      "Bash(git commit -m 'feat\\(scaffold\\): Next.js App Router + TS + Tailwind + shadcn/ui + Vitest *)"
+      "Bash(git commit -m 'feat\\(scaffold\\): Next.js App Router + TS + Tailwind + shadcn/ui + Vitest *)",
+      "Bash(DATABASE_URL=\"postgresql://placeholder:placeholder@localhost:5432/placeholder\" npx drizzle-kit generate)",
+      "Bash(git commit -m 'feat\\(db\\): complete Drizzle schema per SPEC §7 + initial migration *)"
     ]
   }
 }
