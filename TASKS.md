@@ -63,7 +63,7 @@ SPEC.md is the source of truth · never violate CLAUDE.md guardrails.
 - [x] A21. Wire all Milestone A events from SPEC §4.16 (approval_link_sent,
       approval_nudge_sent, approval_decided with hours_to_decision, etc.).
 
-- [ ] HUMAN GATE A — STOP. Human verifies on real devices:
+- [x] HUMAN GATE A — STOP. Human verifies on real devices:
       1) signup works on a phone browser; 2) send approval link, open it
       logged-out on a phone, request changes with an inline comment, see it on
       the post; 3) resend → old link dead, new works; approve → audit line;
