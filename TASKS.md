@@ -87,7 +87,7 @@ SPEC.md is the source of truth · never violate CLAUDE.md guardrails.
       voice_specs (source=ai).
 - [x] B6. Voice spec UI: editable form for every field + friendly summary card;
       saving creates version (source=human). Low-data flag when <5 posts.
-- [ ] B7. Retrieval: cosine top-3 over client_posts embeddings, in app code.
+- [x] B7. Retrieval: cosine top-3 over client_posts embeddings, in app code.
 - [ ] B8. DRAFT pass per SPEC §6.2 (voice spec + exemplars + rules, output post
       text only, ≤3000 chars).
 - [ ] B9. CRITIQUE pass: JSON violations[{type, excerpt, why, fix}],
