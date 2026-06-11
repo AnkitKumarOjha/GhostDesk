@@ -26,7 +26,7 @@ SPEC.md is the source of truth · never violate CLAUDE.md guardrails.
 - [x] A3. Supabase auth (email magic link); protected /app layout; on first
       login create users + workspaces rows (plan=solo, founding=false).
 - [x] A4. logEvent util writing to events; fire `signup`. (SPEC §4.16)
-- [ ] A5. .env.example exactly per SPEC §9; vercel.json with cron placeholders;
+- [x] A5. .env.example exactly per SPEC §9; vercel.json with cron placeholders;
       README section: deploy steps for Vercel + Supabase free tier.
 - [ ] A6. RLS policies: every table scoped via workspace ownership; public
       token routes use service role server-side only. Tests for one table.

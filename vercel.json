@@ -1,0 +1,12 @@
+{
+  "crons": [
+    {
+      "path": "/api/cron/nudge",
+      "schedule": "0 * * * *"
+    },
+    {
+      "path": "/api/cron/publish-reminder",
+      "schedule": "0 7 * * *"
+    }
+  ]
+}
