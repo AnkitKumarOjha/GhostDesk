@@ -60,3 +60,33 @@ describe("Milestone A event wiring", () => {
     expect(source).toContain(`logEvent("${name}"`);
   });
 });
+
+// Milestone B wiring (SPEC §4.16): voice engine events with their key params.
+const MILESTONE_B_EVENTS = [
+  "voice_posts_added",
+  "voice_spec_created",
+  "voice_spec_edited",
+  "draft_generated",
+  "voice_check_run",
+  "edits_per_draft",
+] as const;
+
+describe("Milestone B event wiring", () => {
+  const root = join(__dirname, "..");
+  const source = collectSources(join(root, "app")) + collectSources(root + "/lib");
+
+  it.each(MILESTONE_B_EVENTS)("logEvent(\"%s\") is called somewhere", (name) => {
+    expect(source).toContain(`logEvent("${name}"`);
+  });
+
+  it("carries the SPEC-named parameters in event meta", () => {
+    // voice_posts_added(count), voice_spec_edited(source),
+    // draft_generated(variants, model), edits_per_draft(chars_changed_ratio).
+    expect(source).toContain("count: chunks.length");
+    expect(source).toContain('source: "human"');
+    expect(source).toContain('source: "flywheel"');
+    expect(source).toContain("variants,");
+    expect(source).toContain("model: generated[0]?.model");
+    expect(source).toContain("chars_changed_ratio:");
+  });
+});

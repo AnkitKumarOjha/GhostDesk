@@ -104,7 +104,7 @@ SPEC.md is the source of truth · never violate CLAUDE.md guardrails.
       edit_diffs with LLM one-line pattern summary; client comments linked.
 - [x] B14. Voice tune-up screen: accumulated patterns → proposed spec field
       changes, accept/reject each → new version (source=flywheel). (SPEC §4.8)
-- [ ] B15. Wire Milestone B events (draft_generated, voice_check_run,
+- [x] B15. Wire Milestone B events (draft_generated, voice_check_run,
       voice_spec_edited(source), edits_per_draft ratio).
 
 - [ ] HUMAN GATE B — STOP. Human verifies: 1) paste 12 of your own LinkedIn
