@@ -4,6 +4,7 @@ import {
   countPostChars,
   LINKEDIN_CHAR_LIMIT,
   MOBILE_PREVIEW_CHAR_LIMIT,
+  splitIntoParagraphs,
   truncateForMobilePreview,
 } from "./post-text";
 
@@ -85,6 +86,34 @@ describe("countPostChars", () => {
 
   it("exposes LinkedIn's 3000 limit", () => {
     expect(LINKEDIN_CHAR_LIMIT).toBe(3000);
+  });
+});
+
+describe("splitIntoParagraphs", () => {
+  it("splits on blank lines", () => {
+    expect(splitIntoParagraphs("Hook.\n\nBody text.\n\nCTA?")).toEqual([
+      "Hook.",
+      "Body text.",
+      "CTA?",
+    ]);
+  });
+
+  it("falls back to single lines for one-line-per-sentence posts", () => {
+    expect(splitIntoParagraphs("One.\nTwo.\nThree.")).toEqual([
+      "One.",
+      "Two.",
+      "Three.",
+    ]);
+  });
+
+  it("ignores extra blank lines and whitespace", () => {
+    expect(splitIntoParagraphs("a\n\n\n\n  b  \n\nc")).toEqual(["a", "b", "c"]);
+  });
+
+  it("handles a single paragraph", () => {
+    expect(splitIntoParagraphs("Just one block.")).toEqual([
+      "Just one block.",
+    ]);
   });
 });
 

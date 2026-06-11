@@ -32,6 +32,23 @@ export function copyPostText(text: string): string {
   return result;
 }
 
+/**
+ * Splits post text into paragraphs for per-paragraph approval comments:
+ * blank-line-separated blocks, falling back to single lines for posts written
+ * one-line-per-sentence. (SPEC §4.10)
+ */
+export function splitIntoParagraphs(text: string): string[] {
+  const blocks = text
+    .split(/\n{2,}/)
+    .map((block) => block.trim())
+    .filter(Boolean);
+  if (blocks.length > 1) return blocks;
+  return text
+    .split("\n")
+    .map((line) => line.trim())
+    .filter(Boolean);
+}
+
 // LinkedIn's mobile feed truncation is not public; these limits approximate
 // it (and the UI labels the preview as approximate). (SPEC §4.10)
 export const MOBILE_PREVIEW_CHAR_LIMIT = 140;

@@ -1,0 +1,160 @@
+"use client";
+
+import { useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+
+type View = "choose" | "approve" | "changes";
+
+export function ApprovalForm({
+  action,
+  clientName,
+  paragraphs,
+  accentColor,
+}: {
+  action: (formData: FormData) => Promise<void>;
+  clientName: string;
+  paragraphs: string[];
+  accentColor?: string | null;
+}) {
+  const [view, setView] = useState<View>("choose");
+  const [openNotes, setOpenNotes] = useState<Set<number>>(new Set());
+
+  const accentStyle = accentColor ? { backgroundColor: accentColor } : undefined;
+
+  function toggleNote(index: number) {
+    setOpenNotes((current) => {
+      const next = new Set(current);
+      if (next.has(index)) next.delete(index);
+      else next.add(index);
+      return next;
+    });
+  }
+
+  if (view === "choose") {
+    return (
+      <div className="flex flex-col gap-3">
+        <Button
+          type="button"
+          size="lg"
+          className="h-12 w-full text-base"
+          style={accentStyle}
+          onClick={() => setView("approve")}
+        >
+          Approve
+        </Button>
+        <Button
+          type="button"
+          size="lg"
+          variant="outline"
+          className="h-12 w-full text-base"
+          onClick={() => setView("changes")}
+        >
+          Request changes
+        </Button>
+      </div>
+    );
+  }
+
+  return (
+    <form action={action} className="flex flex-col gap-4">
+      <input
+        type="hidden"
+        name="decision"
+        value={view === "approve" ? "approved" : "changes"}
+      />
+
+      {view === "changes" && (
+        <>
+          <div className="flex flex-col gap-2">
+            <Label htmlFor="comment">What should change?</Label>
+            <Textarea
+              id="comment"
+              name="comment"
+              rows={4}
+              required
+              placeholder="Tell them what you'd like different…"
+            />
+          </div>
+
+          {paragraphs.length > 1 && (
+            <div className="flex flex-col gap-2">
+              <p className="text-sm font-medium">
+                Optional: add a note to a specific part
+              </p>
+              <ul className="flex flex-col gap-2">
+                {paragraphs.map((paragraph, index) => (
+                  <li
+                    key={index}
+                    className="rounded-md border p-2 text-sm"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => toggleNote(index)}
+                      className="w-full text-left"
+                      aria-expanded={openNotes.has(index)}
+                    >
+                      <span className="block whitespace-pre-wrap text-muted-foreground">
+                        {paragraph.length > 160
+                          ? `${paragraph.slice(0, 160)}…`
+                          : paragraph}
+                      </span>
+                      <span className="mt-1 block text-xs font-medium underline">
+                        {openNotes.has(index) ? "Remove note" : "Add note"}
+                      </span>
+                    </button>
+                    {openNotes.has(index) && (
+                      <Textarea
+                        name={`paragraph-note-${index}`}
+                        rows={2}
+                        className="mt-2"
+                        placeholder="Note for this part…"
+                        autoFocus
+                      />
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </>
+      )}
+
+      <div className="flex flex-col gap-2">
+        <Label htmlFor="decidedName">Your name</Label>
+        <Input
+          id="decidedName"
+          name="decidedName"
+          required
+          maxLength={120}
+          defaultValue={clientName}
+        />
+        <p className="text-xs text-muted-foreground">
+          Shown with your decision, e.g. “Approved by {clientName}”.
+        </p>
+      </div>
+
+      <div className="flex flex-col gap-2">
+        <Button
+          type="submit"
+          size="lg"
+          className="h-12 w-full text-base"
+          style={view === "approve" ? accentStyle : undefined}
+          variant={view === "approve" ? "default" : "default"}
+        >
+          {view === "approve" ? "Confirm approval" : "Send change request"}
+        </Button>
+        <Button
+          type="button"
+          variant="ghost"
+          className="w-full"
+          onClick={() => setView("choose")}
+        >
+          Back
+        </Button>
+      </div>
+    </form>
+  );
+}

@@ -1,0 +1,103 @@
+"use server";
+
+import { createHash } from "node:crypto";
+import { headers } from "next/headers";
+import { redirect } from "next/navigation";
+import { z } from "zod";
+import { getDb } from "@/db";
+import { approvals, postComments } from "@/db/schema";
+import { markLinkDecided, verifyApprovalToken } from "@/lib/approval-tokens";
+import { rateLimit } from "@/lib/rate-limit";
+
+// Rate-limit keys use a token digest, never the raw token.
+function tokenKey(token: string): string {
+  return createHash("sha256").update(token).digest("hex").slice(0, 16);
+}
+
+async function clientIp(): Promise<string> {
+  const headerStore = await headers();
+  return (
+    headerStore.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown"
+  );
+}
+
+const decisionSchema = z.object({
+  decision: z.enum(["approved", "changes"]),
+  decidedName: z.string().trim().min(1).max(120),
+  comment: z
+    .string()
+    .trim()
+    .max(5000)
+    .transform((value) => (value === "" ? null : value)),
+});
+
+export async function decideAction(token: string, formData: FormData) {
+  const ip = await clientIp();
+  const ipLimit = rateLimit(`approve-post:ip:${ip}`, {
+    limit: 10,
+    windowMs: 60_000,
+  });
+  const tokenLimit = rateLimit(`approve-post:token:${tokenKey(token)}`, {
+    limit: 20,
+    windowMs: 60 * 60_000,
+  });
+  if (!ipLimit.allowed || !tokenLimit.allowed) {
+    redirect(`/approve/${token}?e=slow`);
+  }
+
+  const verdict = await verifyApprovalToken(token);
+  if (!verdict.ok) {
+    // Page render will explain the link state; nothing to record.
+    redirect(`/approve/${token}`);
+  }
+
+  const parsed = decisionSchema.safeParse({
+    decision: formData.get("decision"),
+    decidedName: formData.get("decidedName"),
+    comment: formData.get("comment") ?? "",
+  });
+  if (!parsed.success) {
+    redirect(`/approve/${token}?e=invalid`);
+  }
+  const { decision, decidedName, comment } = parsed.data;
+
+  // Optional per-paragraph notes: fields named paragraph-note-<index>.
+  const paragraphNotes: { index: number; body: string }[] = [];
+  for (const [field, value] of formData.entries()) {
+    const match = /^paragraph-note-(\d+)$/.exec(field);
+    if (!match || typeof value !== "string") continue;
+    const body = value.trim().slice(0, 2000);
+    if (body) paragraphNotes.push({ index: Number(match[1]), body });
+  }
+
+  const headerStore = await headers();
+  const userAgent = headerStore.get("user-agent")?.slice(0, 500) ?? null;
+
+  const db = getDb();
+  const [approval] = await db
+    .insert(approvals)
+    .values({
+      postId: verdict.link.postId,
+      approvalLinkId: verdict.link.id,
+      decision,
+      decidedName,
+      comment,
+      userAgent,
+    })
+    .returning();
+
+  if (paragraphNotes.length > 0) {
+    await db.insert(postComments).values(
+      paragraphNotes.map((note) => ({
+        postId: verdict.link.postId,
+        approvalId: approval.id,
+        paragraphIndex: note.index,
+        body: note.body,
+      })),
+    );
+  }
+
+  await markLinkDecided(verdict.link.id);
+
+  redirect(`/approve/${token}`);
+}
