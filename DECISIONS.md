@@ -16,6 +16,9 @@
 - **Archived clients don't count toward the Solo plan limit** — archiving a
   client frees the slot, which matches the natural expectation of "up to 5
   clients". (A7)
+- **"Changes requested" sends the post back to `draft`** — it needs the
+  ghostwriter's edit before re-sending, and the dashboard's
+  changes-requested section keys off the latest approval decision. (A17)
 - **Email degrades gracefully**: a missing `RESEND_API_KEY` (or send failure)
   never fails the mutation — the UI falls back to "copy the link yourself".
   Optional `EMAIL_FROM` env overrides the default Resend sender. (A15)

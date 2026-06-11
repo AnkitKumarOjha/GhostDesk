@@ -51,7 +51,7 @@ SPEC.md is the source of truth · never violate CLAUDE.md guardrails.
       no-login, preview card with toggle, Approve / Request changes with
       per-paragraph inline comments, typed-name audit (prefilled, editable),
       thank-you state, robots noindex, per-IP + per-token rate limiting.
-- [ ] A17. Decision handling: status transitions, approvals + post_comments
+- [x] A17. Decision handling: status transitions, approvals + post_comments
       rows, permanent audit line on the post ("Approved by X · date"),
       ghostwriter email + dashboard notification. (SPEC §4.10–4.11)
 - [ ] A18. Nudge cron route (CRON_SECRET-protected, hourly): 24h and 48h

@@ -1,12 +1,12 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { and, eq } from "drizzle-orm";
+import { and, desc, eq } from "drizzle-orm";
 import { CopyTextButton } from "@/components/copy-text-button";
 import { PostEditor } from "@/components/posts/post-editor";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { getDb } from "@/db";
-import { approvalLinks } from "@/db/schema";
+import { approvalLinks, approvals, postComments } from "@/db/schema";
 import { requireWorkspace } from "@/lib/auth";
 import { POST_STATUS_LABELS } from "@/lib/post-status";
 import { getPostForWorkspace } from "@/lib/posts";
@@ -37,6 +37,31 @@ export default async function PostPage({
   const approvalUrl = activeLink
     ? `${process.env.APP_URL ?? "http://localhost:3000"}/approve/${activeLink.token}`
     : null;
+
+  // Permanent audit trail: every decision ever made on this post.
+  const decisions = await db.query.approvals.findMany({
+    where: eq(approvals.postId, post.id),
+    orderBy: [desc(approvals.decidedAt)],
+  });
+  const paragraphNotes = await db.query.postComments.findMany({
+    where: eq(postComments.postId, post.id),
+  });
+  const notesByApproval = new Map<string, typeof paragraphNotes>();
+  for (const note of paragraphNotes) {
+    if (!note.approvalId) continue;
+    notesByApproval.set(note.approvalId, [
+      ...(notesByApproval.get(note.approvalId) ?? []),
+      note,
+    ]);
+  }
+
+  const formatDecidedAt = (date: Date) =>
+    date.toLocaleString("en-US", {
+      month: "short",
+      day: "numeric",
+      hour: "numeric",
+      minute: "2-digit",
+    });
 
   const saveAction = updatePostContentAction.bind(null, post.id);
   const sendAction = sendForApprovalAction.bind(null, post.id);
@@ -84,6 +109,43 @@ export default async function PostPage({
 
       <section className="flex flex-col gap-3 rounded-lg border p-4">
         <h2 className="text-sm font-semibold">Approval</h2>
+
+        {decisions.length > 0 && (
+          <ul className="flex flex-col gap-2">
+            {decisions.map((decision) => (
+              <li key={decision.id} className="text-sm">
+                <p>
+                  {decision.decision === "approved" ? (
+                    <span className="font-medium text-emerald-600">
+                      Approved
+                    </span>
+                  ) : (
+                    <span className="font-medium text-amber-600">
+                      Changes requested
+                    </span>
+                  )}{" "}
+                  by {decision.decidedName ?? client.name} ·{" "}
+                  {formatDecidedAt(decision.decidedAt)}
+                </p>
+                {decision.comment && (
+                  <p className="mt-1 whitespace-pre-wrap text-sm text-muted-foreground">
+                    “{decision.comment}”
+                  </p>
+                )}
+                {(notesByApproval.get(decision.id) ?? []).map((note) => (
+                  <p
+                    key={note.id}
+                    className="mt-1 border-l-2 pl-2 text-xs text-muted-foreground"
+                  >
+                    {note.paragraphIndex != null &&
+                      `Part ${note.paragraphIndex + 1}: `}
+                    {note.body}
+                  </p>
+                ))}
+              </li>
+            ))}
+          </ul>
+        )}
         {activeLink && approvalUrl ? (
           <div className="flex flex-col gap-2">
             <div className="flex flex-wrap items-center gap-2">

@@ -3,10 +3,21 @@
 import { createHash } from "node:crypto";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { getDb } from "@/db";
-import { approvals, postComments } from "@/db/schema";
+import {
+  approvals,
+  clients,
+  postComments,
+  posts,
+  users,
+  workspaces,
+} from "@/db/schema";
 import { markLinkDecided, verifyApprovalToken } from "@/lib/approval-tokens";
+import { sendEmail } from "@/lib/email";
+import { logEvent } from "@/lib/events";
+import { transitionPostStatus } from "@/lib/posts";
 import { rateLimit } from "@/lib/rate-limit";
 
 // Rate-limit keys use a token digest, never the raw token.
@@ -98,6 +109,60 @@ export async function decideAction(token: string, formData: FormData) {
   }
 
   await markLinkDecided(verdict.link.id);
+
+  // Status transition: approved → approved; changes → back to draft for edits.
+  const [context] = await db
+    .select({
+      post: posts,
+      client: clients,
+      workspace: workspaces,
+      ownerEmail: users.email,
+    })
+    .from(posts)
+    .innerJoin(clients, eq(posts.clientId, clients.id))
+    .innerJoin(workspaces, eq(clients.workspaceId, workspaces.id))
+    .innerJoin(users, eq(workspaces.ownerUserId, users.id))
+    .where(eq(posts.id, verdict.link.postId));
+
+  if (context) {
+    await transitionPostStatus({
+      postId: context.post.id,
+      from: context.post.status,
+      to: decision === "approved" ? "approved" : "draft",
+    });
+
+    const hoursToDecision =
+      Math.round(
+        ((Date.now() - verdict.link.createdAt.getTime()) / 3_600_000) * 10,
+      ) / 10;
+
+    await logEvent("approval_decided", {
+      workspaceId: context.workspace.id,
+      meta: {
+        post_id: context.post.id,
+        client_id: context.client.id,
+        decision,
+        hours_to_decision: hoursToDecision,
+      },
+    });
+
+    const postUrl = `${process.env.APP_URL ?? "http://localhost:3000"}/app/posts/${context.post.id}`;
+    await sendEmail({
+      to: context.ownerEmail,
+      subject:
+        decision === "approved"
+          ? `✅ ${context.client.name} approved a post`
+          : `✏️ ${context.client.name} requested changes`,
+      text: [
+        decision === "approved"
+          ? `${decidedName} approved the post for ${context.client.name}. It's in your queue, ready to publish.`
+          : `${decidedName} requested changes on the post for ${context.client.name}.`,
+        ...(comment ? ["", `"${comment}"`] : []),
+        "",
+        `Open it: ${postUrl}`,
+      ].join("\n"),
+    });
+  }
 
   redirect(`/approve/${token}`);
 }
