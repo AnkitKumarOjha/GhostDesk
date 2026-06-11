@@ -16,6 +16,9 @@
 - **Archived clients don't count toward the Solo plan limit** — archiving a
   client frees the slot, which matches the natural expectation of "up to 5
   clients". (A7)
+- **Email degrades gracefully**: a missing `RESEND_API_KEY` (or send failure)
+  never fails the mutation — the UI falls back to "copy the link yourself".
+  Optional `EMAIL_FROM` env overrides the default Resend sender. (A15)
 - **RLS tests assert the migration contract** (every schema table has RLS
   enabled + policies, detailed checks on `clients`) rather than spinning up a
   live Postgres, which unit tests can't assume. App server code connects as

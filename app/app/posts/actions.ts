@@ -6,7 +6,10 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { getDb } from "@/db";
 import { clients, posts, statusHistory } from "@/db/schema";
+import { issueApprovalLink } from "@/lib/approval-tokens";
 import { requireWorkspace } from "@/lib/auth";
+import { sendEmail } from "@/lib/email";
+import { logEvent } from "@/lib/events";
 import { canDragTo, isPostStatus } from "@/lib/post-status";
 import { countPostChars } from "@/lib/post-text";
 import { getPostForWorkspace, transitionPostStatus } from "@/lib/posts";
@@ -92,6 +95,70 @@ export async function updatePostContentAction(
   revalidatePath(`/app/posts/${postId}`);
   revalidatePath(`/app/clients/${row.post.clientId}`);
   redirect(`/app/posts/${postId}?saved=1`);
+}
+
+export async function sendForApprovalAction(postId: string) {
+  const { workspace } = await requireWorkspace();
+  const db = getDb();
+
+  const row = await getPostForWorkspace(postId, workspace.id);
+  if (!row) {
+    redirect("/app/clients?error=not-found");
+  }
+  const { post, client } = row;
+
+  if (!post.currentText?.trim()) {
+    redirect(`/app/posts/${postId}?error=no-text`);
+  }
+
+  // Snapshot what was sent; resend revokes any previous active link.
+  const link = await issueApprovalLink(postId);
+  await db
+    .update(posts)
+    .set({ sentText: post.currentText, updatedAt: new Date() })
+    .where(eq(posts.id, postId));
+
+  if (post.status !== "in_review") {
+    await transitionPostStatus({
+      postId,
+      from: post.status,
+      to: "in_review",
+    });
+  }
+
+  const approvalUrl = `${process.env.APP_URL ?? "http://localhost:3000"}/approve/${link.token}`;
+
+  let emailed = false;
+  if (client.email) {
+    const result = await sendEmail({
+      to: client.email,
+      subject: `${client.name}, a post is ready for your review`,
+      text: [
+        `Hi ${client.name},`,
+        "",
+        `${workspace.name} has a LinkedIn post ready for you to review.`,
+        "",
+        `Review and approve it here (no login needed):`,
+        approvalUrl,
+        "",
+        `The link expires in 14 days.`,
+      ].join("\n"),
+    });
+    emailed = result.sent;
+  }
+
+  await logEvent("approval_link_sent", {
+    workspaceId: workspace.id,
+    meta: {
+      post_id: postId,
+      client_id: client.id,
+      client_email: client.email,
+      emailed,
+    },
+  });
+
+  revalidatePath(`/app/posts/${postId}`);
+  redirect(`/app/posts/${postId}?sent=${emailed ? "emailed" : "link-only"}`);
 }
 
 export async function movePostAction(postId: string, to: string) {
