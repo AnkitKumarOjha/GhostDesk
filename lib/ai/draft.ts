@@ -84,6 +84,8 @@ export interface DraftResult {
   text: string;
   charCount: number;
   overLimit: boolean;
+  model: string;
+  provider: string;
 }
 
 export async function draftPost(
@@ -115,5 +117,7 @@ export async function draftPost(
     text,
     charCount: text.length,
     overLimit: text.length > LINKEDIN_CHAR_LIMIT,
+    model: result.model,
+    provider: result.provider,
   };
 }

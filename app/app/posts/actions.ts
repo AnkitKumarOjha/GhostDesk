@@ -1,18 +1,27 @@
 "use server";
 
-import { and, eq } from "drizzle-orm";
+import { and, desc, eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { getDb } from "@/db";
-import { approvalLinks, clients, posts, statusHistory } from "@/db/schema";
+import {
+  approvalLinks,
+  clients,
+  posts,
+  statusHistory,
+  voiceSpecs,
+} from "@/db/schema";
+import { generateVariants, type GeneratedVariant } from "@/lib/ai/generate";
 import { issueApprovalLink } from "@/lib/approval-tokens";
 import { requireWorkspace } from "@/lib/auth";
+import { loadBlacklistRules } from "@/lib/blacklist";
 import { sendEmail } from "@/lib/email";
 import { logEvent } from "@/lib/events";
 import { canDragTo, isPostStatus } from "@/lib/post-status";
 import { countPostChars } from "@/lib/post-text";
 import { getPostForWorkspace, transitionPostStatus } from "@/lib/posts";
+import { retrieveExemplars } from "@/lib/retrieval";
 
 const briefSchema = z.string().trim().min(1).max(2000);
 
@@ -95,6 +104,132 @@ export async function updatePostContentAction(
   revalidatePath(`/app/posts/${postId}`);
   revalidatePath(`/app/clients/${row.post.clientId}`);
   redirect(`/app/posts/${postId}?saved=1`);
+}
+
+/** Applies a chosen/sole variant to the post and records idea → draft. */
+async function applyVariantToPost(
+  postId: string,
+  status: string,
+  variant: GeneratedVariant,
+  extra: { aiVariants: GeneratedVariant[] | null },
+) {
+  await getDb()
+    .update(posts)
+    .set({
+      aiDraftText: variant.draftText,
+      currentText: variant.text,
+      aiCritique: variant.critique,
+      aiVariants: extra.aiVariants,
+      charCount: countPostChars(variant.text),
+      updatedAt: new Date(),
+    })
+    .where(eq(posts.id, postId));
+  if (status === "idea") {
+    await transitionPostStatus({ postId, from: "idea", to: "draft" });
+  }
+}
+
+export async function generateDraftAction(postId: string, formData: FormData) {
+  const { workspace } = await requireWorkspace();
+  const db = getDb();
+
+  const row = await getPostForWorkspace(postId, workspace.id);
+  if (!row) {
+    redirect("/app/clients?error=not-found");
+  }
+  const { post, client } = row;
+
+  if (!post.brief?.trim()) {
+    redirect(`/app/posts/${postId}?error=no-brief`);
+  }
+
+  const latestSpec = await db.query.voiceSpecs.findFirst({
+    where: eq(voiceSpecs.clientId, client.id),
+    orderBy: [desc(voiceSpecs.version)],
+  });
+  if (!latestSpec) {
+    redirect(`/app/posts/${postId}?error=no-spec`);
+  }
+
+  const variants = formData.get("variants") === "3" ? 3 : 1;
+  const angle = String(formData.get("angle") ?? "").trim() || null;
+  const lengthRaw = Number(String(formData.get("lengthTarget") ?? "").trim());
+  const lengthTarget =
+    Number.isFinite(lengthRaw) && lengthRaw >= 100 && lengthRaw <= 3000
+      ? Math.round(lengthRaw)
+      : null;
+
+  const [{ exemplars }, blacklistRules] = await Promise.all([
+    retrieveExemplars(client.id, post.brief, { workspaceId: workspace.id }),
+    loadBlacklistRules(),
+  ]);
+
+  let generated: GeneratedVariant[];
+  try {
+    generated = await generateVariants({
+      spec: latestSpec.spec,
+      exemplars,
+      blacklistRules,
+      brief: post.brief,
+      angle,
+      lengthTarget,
+      variants,
+      workspaceId: workspace.id,
+      clientId: client.id,
+    });
+  } catch (error) {
+    console.error("draft generation failed:", error);
+    redirect(`/app/posts/${postId}?error=generate-failed`);
+  }
+
+  if (variants === 1) {
+    await applyVariantToPost(postId, post.status, generated[0], {
+      aiVariants: null,
+    });
+  } else {
+    // Persist all three; the editor shows a picker until one is chosen.
+    await db
+      .update(posts)
+      .set({ aiVariants: generated, updatedAt: new Date() })
+      .where(eq(posts.id, postId));
+  }
+
+  await logEvent("draft_generated", {
+    workspaceId: workspace.id,
+    meta: {
+      post_id: postId,
+      client_id: client.id,
+      variants,
+      model: generated[0]?.model,
+      voice_match_score: generated[0]?.critique.voice_match_score,
+      rewritten: generated[0]?.rewritten,
+    },
+  });
+
+  revalidatePath(`/app/posts/${postId}`);
+  revalidatePath(`/app/clients/${client.id}`);
+  redirect(`/app/posts/${postId}?generated=${variants}`);
+}
+
+export async function chooseVariantAction(postId: string, index: number) {
+  const { workspace } = await requireWorkspace();
+
+  const row = await getPostForWorkspace(postId, workspace.id);
+  if (!row) {
+    redirect("/app/clients?error=not-found");
+  }
+  const variant = row.post.aiVariants?.[index];
+  if (!variant) {
+    redirect(`/app/posts/${postId}?error=variant-gone`);
+  }
+
+  await applyVariantToPost(postId, row.post.status, variant, {
+    aiVariants: null,
+  });
+
+  revalidatePath(`/app/posts/${postId}`);
+  revalidatePath(`/app/clients/${row.post.clientId}`);
+  redirect(`/app/posts/${postId}?chosen=1`);
 }
 
 export async function sendForApprovalAction(postId: string) {

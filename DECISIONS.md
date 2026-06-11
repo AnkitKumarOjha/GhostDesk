@@ -57,6 +57,14 @@
   critique/matching time for every client. Verbatim enforcement is code, not
   trust: non-verbatim hook examples and signature phrases are dropped
   post-extraction (hooks left empty are removed). (B5)
+- **Generation chain stores results on the post** (migration 0006):
+  `posts.ai_critique` keeps the chosen draft's voice-check notes (powers the
+  "what the voice check fixed" panel) and `posts.ai_variants` holds unpicked
+  variants until one is chosen — SPEC §7 has no home for either. The rewrite
+  runs on the draft-pass model (no separate env var in SPEC §9). Rewrite is
+  skipped when the critique is clean; after a rewrite, one bounded follow-up
+  rewrite fires only if deterministic blacklist hits remain. 3-variant chains
+  run in parallel. (B10)
 - **RLS tests assert the migration contract** (every schema table has RLS
   enabled + policies, detailed checks on `clients`) rather than spinning up a
   live Postgres, which unit tests can't assume. App server code connects as

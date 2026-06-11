@@ -131,6 +131,10 @@ export const posts = pgTable("posts", {
   aiDraftText: text("ai_draft_text"),
   currentText: text("current_text"),
   sentText: text("sent_text"),
+  // Voice-check notes for the chosen draft + unpicked variants (migration 0006).
+  aiCritique: jsonb("ai_critique").$type<import("@/lib/ai/critique").Critique>(),
+  aiVariants:
+    jsonb("ai_variants").$type<import("@/lib/ai/generate").GeneratedVariant[]>(),
   scheduledFor: date("scheduled_for"),
   publishedAt: timestamp("published_at", { withTimezone: true }),
   charCount: integer("char_count"),
