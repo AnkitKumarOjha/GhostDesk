@@ -37,6 +37,12 @@
   post (SPEC says 10–30 posts; caps are generous guards). Embedding failures
   (missing key/quota) save the post with `embedding = null` instead of failing
   the mutation — retrieval skips those, re-saving recomputes. (B2)
+- **Tone quiz stored as `clients.tone_quiz` jsonb** (migration 0004) — SPEC §7
+  doesn't name a home for quiz answers; a jsonb column on clients is the
+  simplest fit since the quiz is per-client and edited with the client form.
+  The "never use" answer stays raw text; `parseBannedPhrases()` derives the
+  per-client banned list wherever it's merged (blacklist matching, extractor).
+  Quiz is optional and never blocks client creation. (B3)
 - **RLS tests assert the migration contract** (every schema table has RLS
   enabled + policies, detailed checks on `clients`) rather than spinning up a
   live Postgres, which unit tests can't assume. App server code connects as

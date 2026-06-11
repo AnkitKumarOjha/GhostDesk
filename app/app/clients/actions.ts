@@ -9,6 +9,7 @@ import { clients } from "@/db/schema";
 import { requireWorkspace } from "@/lib/auth";
 import { logEvent } from "@/lib/events";
 import { canCreateClient } from "@/lib/plan";
+import { buildToneQuiz, toneQuizFields } from "@/lib/tone-quiz";
 
 const optionalTrimmed = z
   .string()
@@ -43,6 +44,8 @@ const clientInputSchema = z.object({
   nudgesEnabled: z
     .union([z.literal("on"), z.null()])
     .transform((value) => value === "on"),
+  // Tone quiz (SPEC §4.5) — all optional, shown at client creation.
+  ...toneQuizFields,
 });
 
 function parseClientForm(formData: FormData) {
@@ -57,7 +60,37 @@ function parseClientForm(formData: FormData) {
     notes: formData.get("notes"),
     status: formData.get("status") ?? "active",
     nudgesEnabled: formData.get("nudgesEnabled"),
+    opinions: formData.get("quizOpinions"),
+    neverUse: formData.get("quizNeverUse"),
+    sentenceStyle: formData.get("quizSentenceStyle"),
+    emojiPolicy: formData.get("quizEmojiPolicy"),
+    emojiWhich: formData.get("quizEmojiWhich"),
+    postEndings: formData.get("quizPostEndings"),
   });
+}
+
+/** Splits parsed form data into client columns + the tone_quiz jsonb value. */
+function toClientValues(data: z.infer<typeof clientInputSchema>) {
+  const {
+    opinions,
+    neverUse,
+    sentenceStyle,
+    emojiPolicy,
+    emojiWhich,
+    postEndings,
+    ...clientData
+  } = data;
+  return {
+    ...clientData,
+    toneQuiz: buildToneQuiz({
+      opinions,
+      neverUse,
+      sentenceStyle,
+      emojiPolicy,
+      emojiWhich,
+      postEndings,
+    }),
+  };
 }
 
 export async function createClientAction(formData: FormData) {
@@ -85,7 +118,7 @@ export async function createClientAction(formData: FormData) {
 
   const [client] = await db
     .insert(clients)
-    .values({ ...parsed.data, workspaceId: workspace.id })
+    .values({ ...toClientValues(parsed.data), workspaceId: workspace.id })
     .returning();
 
   await logEvent("client_created", { workspaceId: workspace.id });
@@ -105,7 +138,7 @@ export async function updateClientAction(clientId: string, formData: FormData) {
 
   const [updated] = await db
     .update(clients)
-    .set(parsed.data)
+    .set(toClientValues(parsed.data))
     .where(
       and(eq(clients.id, clientId), eq(clients.workspaceId, workspace.id)),
     )

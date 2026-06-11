@@ -85,6 +85,8 @@ export const clients = pgTable("clients", {
   timezone: text("timezone"),
   cadencePerWeek: integer("cadence_per_week"),
   notes: text("notes"),
+  // Tone quiz answers (SPEC §4.5); added in migration 0004.
+  toneQuiz: jsonb("tone_quiz").$type<import("@/lib/tone-quiz").ToneQuiz>(),
   status: clientStatusEnum("status").notNull().default("active"),
   nudgesEnabled: boolean("nudges_enabled").notNull().default(true),
   createdAt: timestamp("created_at", { withTimezone: true })

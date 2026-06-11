@@ -78,7 +78,7 @@ SPEC.md is the source of truth · never violate CLAUDE.md guardrails.
       static prefix where supported, token usage logged to events meta.
 - [x] B2. client_posts paste-in (bulk split + single), edit/delete; embedding
       computed on save, stored jsonb. (SPEC §4.4)
-- [ ] B3. Tone quiz (5 questions, SPEC §4.5) at client creation; answers stored;
+- [x] B3. Tone quiz (5 questions, SPEC §4.5) at client creation; answers stored;
       "never use" answers merged into per-client banned list.
 - [ ] B4. ai_blacklist table seeded with the full list in SPEC §6.2;
       blacklist-matching util (phrases + structural rules) with unit tests.
