@@ -43,7 +43,7 @@ SPEC.md is the source of truth · never violate CLAUDE.md guardrails.
 - [x] A12. LinkedIn-style preview card with mobile/desktop toggle and
       "...see more" truncation (approximate, labeled as such). (SPEC §4.10)
 - [x] A13. copyPostText util preserving \n line breaks, no markdown; unit test.
-- [ ] A14. Approval token lib: 32-byte crypto-random base64url, constant-time
+- [x] A14. Approval token lib: 32-byte crypto-random base64url, constant-time
       verify, revoke-on-resend, expiry (14d default). Full unit tests. (SPEC §8)
 - [ ] A15. Send-for-approval flow: sent_text snapshot, approval_links row,
       Resend email to client + copy-link button, post → in_review. (SPEC §4.9)
