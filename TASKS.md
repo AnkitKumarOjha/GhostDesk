@@ -82,7 +82,7 @@ SPEC.md is the source of truth · never violate CLAUDE.md guardrails.
       "never use" answers merged into per-client banned list.
 - [x] B4. ai_blacklist table seeded with the full list in SPEC §6.2;
       blacklist-matching util (phrases + structural rules) with unit tests.
-- [ ] B5. EXTRACTOR pass: JSON-schema output matching SPEC §4.6 exactly,
+- [x] B5. EXTRACTOR pass: JSON-schema output matching SPEC §4.6 exactly,
       verbatim hook/phrase examples only from real posts; writes versioned
       voice_specs (source=ai).
 - [ ] B6. Voice spec UI: editable form for every field + friendly summary card;

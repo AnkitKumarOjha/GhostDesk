@@ -50,6 +50,13 @@
   unique phrase constraint for idempotent upserts. "leverage (verb)" is
   matched in all uses (no POS tagging); parallel-triad and
   one-line-per-sentence checks are documented approximations. (B4)
+- **Voice spec keeps the global blacklist out of `banned_words`** — §4.6 says
+  banned words merge quiz + global AI-tell list, but copying the global list
+  into every spec version would go stale when admins edit `ai_blacklist`.
+  Specs store quiz + model-observed bans; the global list is applied at
+  critique/matching time for every client. Verbatim enforcement is code, not
+  trust: non-verbatim hook examples and signature phrases are dropped
+  post-extraction (hooks left empty are removed). (B5)
 - **RLS tests assert the migration contract** (every schema table has RLS
   enabled + policies, detailed checks on `clients`) rather than spinning up a
   live Postgres, which unit tests can't assume. App server code connects as

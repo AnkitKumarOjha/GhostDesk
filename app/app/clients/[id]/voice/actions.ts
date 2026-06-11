@@ -1,14 +1,16 @@
 "use server";
 
-import { and, eq } from "drizzle-orm";
+import { and, eq, max } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { notFound, redirect } from "next/navigation";
 import { z } from "zod";
 import { getDb } from "@/db";
-import { clientPosts, clients } from "@/db/schema";
+import { clientPosts, clients, voiceSpecs } from "@/db/schema";
 import { aiEmbed } from "@/lib/ai";
+import { extractVoiceSpec } from "@/lib/ai/extract";
 import { requireWorkspace } from "@/lib/auth";
 import { logEvent } from "@/lib/events";
+import type { VoiceSpec } from "@/lib/voice-spec";
 import {
   MAX_POSTS_PER_PASTE,
   MAX_VOICE_POST_LENGTH,
@@ -159,6 +161,48 @@ export async function updateVoicePostAction(
 
   revalidatePath(voicePath(clientId));
   redirect(voicePath(clientId));
+}
+
+export async function generateVoiceSpecAction(clientId: string) {
+  const { workspace, client } = await requireClientInWorkspace(clientId);
+  const db = getDb();
+
+  const rows = await db.query.clientPosts.findMany({
+    where: eq(clientPosts.clientId, clientId),
+    columns: { text: true },
+  });
+  if (rows.length === 0) {
+    redirect(`${voicePath(clientId)}?error=no-posts`);
+  }
+
+  let spec: VoiceSpec;
+  try {
+    spec = await extractVoiceSpec({
+      postTexts: rows.map((row) => row.text),
+      quiz: client.toneQuiz ?? null,
+      workspaceId: workspace.id,
+      clientId,
+    });
+  } catch (error) {
+    console.error("voice spec extraction failed:", error);
+    redirect(`${voicePath(clientId)}?error=extract-failed`);
+  }
+
+  const [latest] = await db
+    .select({ version: max(voiceSpecs.version) })
+    .from(voiceSpecs)
+    .where(eq(voiceSpecs.clientId, clientId));
+  const version = (latest?.version ?? 0) + 1;
+
+  await db.insert(voiceSpecs).values({ clientId, version, spec, source: "ai" });
+
+  await logEvent("voice_spec_created", {
+    workspaceId: workspace.id,
+    meta: { client_id: clientId, version, source: "ai", posts_count: rows.length },
+  });
+
+  revalidatePath(voicePath(clientId));
+  redirect(`${voicePath(clientId)}?spec=${version}`);
 }
 
 export async function deleteVoicePostAction(

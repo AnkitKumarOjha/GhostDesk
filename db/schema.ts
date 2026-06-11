@@ -114,7 +114,7 @@ export const voiceSpecs = pgTable("voice_specs", {
     .notNull()
     .references(() => clients.id),
   version: integer("version").notNull(),
-  spec: jsonb("spec").notNull(),
+  spec: jsonb("spec").notNull().$type<import("@/lib/voice-spec").VoiceSpec>(),
   source: voiceSpecSourceEnum("source").notNull(),
   createdAt: timestamp("created_at", { withTimezone: true })
     .notNull()

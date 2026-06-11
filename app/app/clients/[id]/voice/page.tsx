@@ -14,12 +14,13 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { getDb } from "@/db";
-import { clientPosts, clients } from "@/db/schema";
+import { clientPosts, clients, voiceSpecs } from "@/db/schema";
 import { requireWorkspace } from "@/lib/auth";
 import {
   addVoicePostAction,
   addVoicePostsBulkAction,
   deleteVoicePostAction,
+  generateVoiceSpecAction,
   updateVoicePostAction,
 } from "./actions";
 
@@ -28,6 +29,9 @@ const ERROR_MESSAGES: Record<string, string> = {
   "too-large":
     "That paste has too many posts (max 50) or a post over 6,000 characters.",
   invalid: "The post text can't be empty or longer than 6,000 characters.",
+  "no-posts": "Add at least one past post before extracting a voice spec.",
+  "extract-failed":
+    "Voice spec extraction failed — check your AI provider key and try again.",
 };
 
 export default async function VoiceTrainingPage({
@@ -35,10 +39,10 @@ export default async function VoiceTrainingPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ error?: string; added?: string }>;
+  searchParams: Promise<{ error?: string; added?: string; spec?: string }>;
 }) {
   const { id } = await params;
-  const { error, added } = await searchParams;
+  const { error, added, spec } = await searchParams;
   const { workspace } = await requireWorkspace();
   const db = getDb();
 
@@ -51,9 +55,14 @@ export default async function VoiceTrainingPage({
     where: eq(clientPosts.clientId, client.id),
     orderBy: [desc(clientPosts.createdAt)],
   });
+  const latestSpec = await db.query.voiceSpecs.findFirst({
+    where: eq(voiceSpecs.clientId, client.id),
+    orderBy: [desc(voiceSpecs.version)],
+  });
 
   const bulkAction = addVoicePostsBulkAction.bind(null, client.id);
   const singleAction = addVoicePostAction.bind(null, client.id);
+  const extractAction = generateVoiceSpecAction.bind(null, client.id);
 
   return (
     <div className="flex flex-col gap-6">
@@ -86,6 +95,37 @@ export default async function VoiceTrainingPage({
           Added {added} {added === "1" ? "post" : "posts"}.
         </p>
       )}
+      {spec && (
+        <p className="text-sm text-emerald-700" role="status">
+          Voice spec v{spec} extracted.
+        </p>
+      )}
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Voice spec</CardTitle>
+          <CardDescription>
+            {latestSpec
+              ? `Latest: v${latestSpec.version} (${latestSpec.source}) · re-running creates a new version.`
+              : "Run the extractor over the saved posts + tone quiz to build this client's voice spec."}
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="flex flex-wrap items-center gap-3">
+          <form action={extractAction}>
+            <SubmitButton
+              pendingLabel="Extracting… (can take ~30s)"
+              disabled={voicePosts.length === 0}
+            >
+              {latestSpec ? "Re-extract voice spec" : "Extract voice spec"}
+            </SubmitButton>
+          </form>
+          {voicePosts.length > 0 && voicePosts.length < 5 && (
+            <p className="text-sm text-muted-foreground">
+              Works best with 10+ posts — extraction will run but flag low data.
+            </p>
+          )}
+        </CardContent>
+      </Card>
 
       <div className="grid gap-6 lg:grid-cols-2">
         <Card>
