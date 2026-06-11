@@ -40,7 +40,7 @@ SPEC.md is the source of truth · never violate CLAUDE.md guardrails.
       friendly empty states, rows deep-linking to posts.
 - [x] A11. Post editor: line-break-preserving textarea, live char count with
       3,000-char warning, scheduled_for picker. (SPEC §4.12, §4.10)
-- [ ] A12. LinkedIn-style preview card with mobile/desktop toggle and
+- [x] A12. LinkedIn-style preview card with mobile/desktop toggle and
       "...see more" truncation (approximate, labeled as such). (SPEC §4.10)
 - [ ] A13. copyPostText util preserving \n line breaks, no markdown; unit test.
 - [ ] A14. Approval token lib: 32-byte crypto-random base64url, constant-time

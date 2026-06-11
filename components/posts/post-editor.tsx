@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { LinkedInPreview } from "@/components/posts/linkedin-preview";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -12,17 +13,22 @@ export function PostEditor({
   action,
   initialText,
   initialScheduledFor,
+  clientName,
+  clientHeadline,
 }: {
   action: (formData: FormData) => Promise<void>;
   initialText: string;
   initialScheduledFor: string;
+  clientName: string;
+  clientHeadline?: string | null;
 }) {
   const [text, setText] = useState(initialText);
   const charCount = countPostChars(text);
   const overLimit = charCount > LINKEDIN_CHAR_LIMIT;
 
   return (
-    <form action={action} className="flex flex-col gap-4">
+    <div className="grid gap-6 lg:grid-cols-2">
+      <form action={action} className="flex flex-col gap-4">
       <div className="flex flex-col gap-2">
         <div className="flex items-center justify-between">
           <Label htmlFor="currentText">Post text</Label>
@@ -64,6 +70,13 @@ export function PostEditor({
         </div>
         <Button type="submit">Save</Button>
       </div>
-    </form>
+      </form>
+
+      <LinkedInPreview
+        name={clientName}
+        headline={clientHeadline}
+        text={text || "Your post preview appears here as you type."}
+      />
+    </div>
   );
 }

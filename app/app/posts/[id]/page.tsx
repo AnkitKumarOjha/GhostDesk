@@ -61,6 +61,8 @@ export default async function PostPage({
         action={saveAction}
         initialText={post.currentText ?? ""}
         initialScheduledFor={post.scheduledFor ?? ""}
+        clientName={client.name}
+        clientHeadline={client.roleHeadline}
       />
     </div>
   );
