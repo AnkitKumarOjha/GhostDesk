@@ -28,7 +28,7 @@ SPEC.md is the source of truth · never violate CLAUDE.md guardrails.
 - [x] A4. logEvent util writing to events; fire `signup`. (SPEC §4.16)
 - [x] A5. .env.example exactly per SPEC §9; vercel.json with cron placeholders;
       README section: deploy steps for Vercel + Supabase free tier.
-- [ ] A6. RLS policies: every table scoped via workspace ownership; public
+- [x] A6. RLS policies: every table scoped via workspace ownership; public
       token routes use service role server-side only. Tests for one table.
 - [ ] A7. Clients CRUD (all fields SPEC §4.1) with server-side plan gating —
       Solo blocked at client #6 — plus gating unit test.

@@ -10,3 +10,11 @@
 - **Drizzle driver: postgres-js** with `prepare: false` for compatibility with
   Supabase's transaction-mode pooler; single shared client across dev hot
   reloads. (A2)
+- **Supabase env vars are server-side only** (`SUPABASE_URL`, not
+  `NEXT_PUBLIC_*`) — exact names from SPEC §9. All auth and data access happen
+  server-side; no browser Supabase client exists. (A3)
+- **RLS tests assert the migration contract** (every schema table has RLS
+  enabled + policies, detailed checks on `clients`) rather than spinning up a
+  live Postgres, which unit tests can't assume. App server code connects as
+  table owner and enforces workspace scoping in queries; RLS locks down the
+  PostgREST anon/authenticated surface. (A6)
