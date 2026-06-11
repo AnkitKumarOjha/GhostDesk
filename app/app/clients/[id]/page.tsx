@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { and, desc, eq } from "drizzle-orm";
 import { KanbanBoard } from "@/components/posts/kanban-board";
 import { Badge } from "@/components/ui/badge";
+import { SubmitButton } from "@/components/submit-button";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -54,9 +55,9 @@ export default async function ClientDetailPage({
             <Link href={`/app/clients/${client.id}/edit`}>Edit</Link>
           </Button>
           <form action={deleteWithId}>
-            <Button type="submit" variant="destructive">
+            <SubmitButton variant="destructive" pendingLabel="Deleting…">
               Delete
-            </Button>
+            </SubmitButton>
           </form>
         </div>
       </div>
@@ -84,9 +85,9 @@ export default async function ClientDetailPage({
               placeholder="New post idea or brief…"
               className="w-64"
             />
-            <Button type="submit" variant="outline">
+            <SubmitButton variant="outline" pendingLabel="Adding…">
               Add idea
-            </Button>
+            </SubmitButton>
           </form>
         </div>
         <KanbanBoard

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { SubmitButton } from "@/components/submit-button";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -137,15 +138,14 @@ export function ApprovalForm({
       </div>
 
       <div className="flex flex-col gap-2">
-        <Button
-          type="submit"
+        <SubmitButton
           size="lg"
           className="h-12 w-full text-base"
           style={view === "approve" ? accentStyle : undefined}
-          variant={view === "approve" ? "default" : "default"}
+          pendingLabel={view === "approve" ? "Approving…" : "Sending…"}
         >
           {view === "approve" ? "Confirm approval" : "Send change request"}
-        </Button>
+        </SubmitButton>
         <Button
           type="button"
           variant="ghost"

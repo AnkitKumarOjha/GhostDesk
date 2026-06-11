@@ -5,7 +5,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
+import { SubmitButton } from "@/components/submit-button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { sendMagicLink } from "./actions";
@@ -56,7 +56,9 @@ export default async function LoginPage({
                   placeholder="you@example.com"
                 />
               </div>
-              <Button type="submit">Send magic link</Button>
+              <SubmitButton pendingLabel="Sending…">
+                Send magic link
+              </SubmitButton>
             </form>
           )}
         </CardContent>

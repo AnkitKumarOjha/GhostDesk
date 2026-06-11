@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { LinkedInPreview } from "@/components/posts/linkedin-preview";
-import { Button } from "@/components/ui/button";
+import { SubmitButton } from "@/components/submit-button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -68,7 +68,7 @@ export function PostEditor({
             className="w-44"
           />
         </div>
-        <Button type="submit">Save</Button>
+        <SubmitButton pendingLabel="Saving…">Save</SubmitButton>
       </div>
       </form>
 

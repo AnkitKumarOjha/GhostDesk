@@ -4,7 +4,7 @@ import { and, desc, eq } from "drizzle-orm";
 import { CopyTextButton } from "@/components/copy-text-button";
 import { PostEditor } from "@/components/posts/post-editor";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { SubmitButton } from "@/components/submit-button";
 import { getDb } from "@/db";
 import { approvalLinks, approvals, nudges, postComments } from "@/db/schema";
 import { requireWorkspace } from "@/lib/auth";
@@ -190,17 +190,21 @@ export default async function PostPage({
             )}
             <div className="flex flex-wrap gap-2">
               <form action={sendAction}>
-                <Button type="submit" variant="outline" size="sm">
+                <SubmitButton
+                  variant="outline"
+                  size="sm"
+                  pendingLabel="Resending…"
+                >
                   Resend (revokes this link)
-                </Button>
+                </SubmitButton>
               </form>
               {toggleNudgesAction && (
                 <form action={toggleNudgesAction}>
-                  <Button type="submit" variant="ghost" size="sm">
+                  <SubmitButton variant="ghost" size="sm">
                     {activeLink.nudgesEnabled
                       ? "Pause reminders"
                       : "Resume reminders"}
-                  </Button>
+                  </SubmitButton>
                 </form>
               )}
             </div>
@@ -213,9 +217,13 @@ export default async function PostPage({
                 : "No client email on file — you'll get a link to copy and share yourself."}
             </p>
             <form action={sendAction}>
-              <Button type="submit" size="sm" disabled={!post.currentText}>
+              <SubmitButton
+                size="sm"
+                disabled={!post.currentText}
+                pendingLabel="Sending…"
+              >
                 Send for approval
-              </Button>
+              </SubmitButton>
             </form>
           </div>
         )}

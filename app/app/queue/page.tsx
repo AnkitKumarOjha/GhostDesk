@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ExternalLink } from "lucide-react";
 import { and, asc, eq, sql } from "drizzle-orm";
 import { CopyPostButton } from "@/components/posts/copy-button";
+import { SubmitButton } from "@/components/submit-button";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { getDb } from "@/db";
@@ -108,9 +109,9 @@ export default async function QueuePage({
                     </a>
                   </Button>
                   <form action={markPublished}>
-                    <Button type="submit" size="sm">
+                    <SubmitButton size="sm" pendingLabel="Publishing…">
                       Mark as published
-                    </Button>
+                    </SubmitButton>
                   </form>
                 </div>
               </li>
