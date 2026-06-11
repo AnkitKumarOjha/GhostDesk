@@ -23,7 +23,7 @@ SPEC.md is the source of truth · never violate CLAUDE.md guardrails.
       Vitest configured; .gitignore; README stub with run instructions. (SPEC §9)
 - [x] A2. Drizzle + Supabase wiring; db/schema.ts with the COMPLETE schema —
       every table in SPEC §7 — plus initial migration, checked in.
-- [ ] A3. Supabase auth (email magic link); protected /app layout; on first
+- [x] A3. Supabase auth (email magic link); protected /app layout; on first
       login create users + workspaces rows (plan=solo, founding=false).
 - [ ] A4. logEvent util writing to events; fire `signup`. (SPEC §4.16)
 - [ ] A5. .env.example exactly per SPEC §9; vercel.json with cron placeholders;

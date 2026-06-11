@@ -1,22 +1,21 @@
-import { drizzle } from "drizzle-orm/postgres-js";
+import { drizzle, type PostgresJsDatabase } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
 import * as schema from "./schema";
 
-// Reuse the connection across hot reloads in dev; prepare:false is required
-// for Supabase's transaction-mode pooler.
-const globalForDb = globalThis as unknown as { pgClient?: postgres.Sql };
+// Lazy init so importing this module never requires DATABASE_URL (e.g. during
+// `next build`). prepare:false is required for Supabase's transaction-mode
+// pooler; the client is shared across dev hot reloads.
+const globalForDb = globalThis as unknown as {
+  drizzleDb?: PostgresJsDatabase<typeof schema>;
+};
 
-function createClient() {
+export function getDb(): PostgresJsDatabase<typeof schema> {
+  if (globalForDb.drizzleDb) return globalForDb.drizzleDb;
   const url = process.env.DATABASE_URL;
   if (!url) {
     throw new Error("DATABASE_URL is not set");
   }
-  return postgres(url, { prepare: false });
+  const client = postgres(url, { prepare: false });
+  globalForDb.drizzleDb = drizzle(client, { schema });
+  return globalForDb.drizzleDb;
 }
-
-const client = globalForDb.pgClient ?? createClient();
-if (process.env.NODE_ENV !== "production") {
-  globalForDb.pgClient = client;
-}
-
-export const db = drizzle(client, { schema });

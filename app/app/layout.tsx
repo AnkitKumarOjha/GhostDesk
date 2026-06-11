@@ -1,0 +1,75 @@
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { Button } from "@/components/ui/button";
+import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { ensureUserAndWorkspace } from "@/lib/workspace";
+import { signOut } from "@/app/login/actions";
+
+const navItems = [
+  { href: "/app", label: "Dashboard" },
+  { href: "/app/clients", label: "Clients" },
+  { href: "/app/calendar", label: "Calendar" },
+  { href: "/app/queue", label: "Queue" },
+];
+
+export default async function AppLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  const supabase = await createSupabaseServerClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user || !user.email) {
+    redirect("/login");
+  }
+
+  const { workspace } = await ensureUserAndWorkspace({
+    id: user.id,
+    email: user.email,
+    name:
+      typeof user.user_metadata?.name === "string"
+        ? user.user_metadata.name
+        : null,
+  });
+
+  return (
+    <div className="flex min-h-screen flex-col">
+      <header className="border-b">
+        <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-4 px-4 py-3">
+          <div className="flex items-center gap-6">
+            <Link href="/app" className="font-bold">
+              GhostDesk
+            </Link>
+            <nav className="flex items-center gap-4 text-sm">
+              {navItems.map((item) => (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  className="text-muted-foreground hover:text-foreground"
+                >
+                  {item.label}
+                </Link>
+              ))}
+            </nav>
+          </div>
+          <div className="flex items-center gap-3">
+            <span className="hidden text-sm text-muted-foreground sm:inline">
+              {workspace.name}
+            </span>
+            <form action={signOut}>
+              <Button variant="ghost" size="sm" type="submit">
+                Sign out
+              </Button>
+            </form>
+          </div>
+        </div>
+      </header>
+      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6">
+        {children}
+      </main>
+    </div>
+  );
+}
