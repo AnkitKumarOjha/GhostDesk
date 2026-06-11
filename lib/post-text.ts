@@ -8,6 +8,30 @@ export function countPostChars(text: string): number {
   return [...text].length;
 }
 
+/**
+ * Prepares post text for the clipboard: exact \n line breaks, no markdown.
+ * LinkedIn's composer treats markdown as literal characters, so any stray
+ * markdown from AI drafts is stripped rather than pasted. (SPEC §4.12)
+ */
+export function copyPostText(text: string): string {
+  let result = text.replace(/\r\n/g, "\n");
+  // [text](url) → text (url)
+  result = result.replace(/\[([^\]]+)\]\(([^)]+)\)/g, "$1 ($2)");
+  // **bold** / __bold__
+  result = result.replace(/\*\*([^*]+)\*\*/g, "$1");
+  result = result.replace(/__([^_]+)__/g, "$1");
+  // *italic* (not part of **) and _italic_ only as whole words, so
+  // snake_case identifiers survive
+  result = result.replace(/(?<!\*)\*([^*\n]+)\*(?!\*)/g, "$1");
+  result = result.replace(/(^|\s)_([^_\n]+)_(?=\s|$)/gm, "$1$2");
+  // # headers and `inline code`
+  result = result.replace(/^#{1,6}\s+/gm, "");
+  result = result.replace(/`([^`]+)`/g, "$1");
+  // trailing whitespace at the very end only; internal blank lines stay
+  result = result.replace(/\s+$/, "");
+  return result;
+}
+
 // LinkedIn's mobile feed truncation is not public; these limits approximate
 // it (and the UI labels the preview as approximate). (SPEC §4.10)
 export const MOBILE_PREVIEW_CHAR_LIMIT = 140;

@@ -1,10 +1,74 @@
 import { describe, expect, it } from "vitest";
 import {
+  copyPostText,
   countPostChars,
   LINKEDIN_CHAR_LIMIT,
   MOBILE_PREVIEW_CHAR_LIMIT,
   truncateForMobilePreview,
 } from "./post-text";
+
+describe("copyPostText", () => {
+  it("preserves \\n line breaks exactly", () => {
+    const text = "Hook line.\n\nSecond paragraph.\nThird line.\n\nCTA?";
+    expect(copyPostText(text)).toBe(text);
+  });
+
+  it("preserves multiple consecutive blank lines", () => {
+    expect(copyPostText("a\n\n\nb")).toBe("a\n\n\nb");
+  });
+
+  it("normalizes CRLF to \\n", () => {
+    expect(copyPostText("a\r\nb")).toBe("a\nb");
+  });
+
+  it("strips bold markers", () => {
+    expect(copyPostText("This is **important** and __urgent__")).toBe(
+      "This is important and urgent",
+    );
+  });
+
+  it("strips italic markers", () => {
+    expect(copyPostText("really *emphasized* word")).toBe(
+      "really emphasized word",
+    );
+    expect(copyPostText("really _emphasized_ word")).toBe(
+      "really emphasized word",
+    );
+  });
+
+  it("keeps snake_case intact", () => {
+    expect(copyPostText("use the approval_link_id field")).toBe(
+      "use the approval_link_id field",
+    );
+  });
+
+  it("converts markdown links to plain text", () => {
+    expect(copyPostText("Read [this post](https://x.com/1)")).toBe(
+      "Read this post (https://x.com/1)",
+    );
+  });
+
+  it("strips heading markers", () => {
+    expect(copyPostText("# Big title\nbody")).toBe("Big title\nbody");
+  });
+
+  it("strips inline code backticks", () => {
+    expect(copyPostText("the `events` table")).toBe("the events table");
+  });
+
+  it("preserves emoji", () => {
+    expect(copyPostText("Launch day 🚀")).toBe("Launch day 🚀");
+  });
+
+  it("trims trailing whitespace at the end only", () => {
+    expect(copyPostText("a\nb\n\n")).toBe("a\nb");
+  });
+
+  it("keeps plain dashes and lists as-is", () => {
+    const list = "What I learned:\n- ship fast\n- talk to users";
+    expect(copyPostText(list)).toBe(list);
+  });
+});
 
 describe("countPostChars", () => {
   it("counts plain text", () => {
