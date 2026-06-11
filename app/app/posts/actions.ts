@@ -8,13 +8,17 @@ import { getDb } from "@/db";
 import {
   approvalLinks,
   clients,
+  editDiffs,
   posts,
   statusHistory,
   voiceSpecs,
 } from "@/db/schema";
 import { critiquePost } from "@/lib/ai/critique";
+import { summarizeEditPattern } from "@/lib/ai/edit-patterns";
 import { generateVariants, type GeneratedVariant } from "@/lib/ai/generate";
 import { rewriteSelection } from "@/lib/ai/rewrite";
+import { diffWords } from "@/lib/diff";
+import { changedCharsRatio, renderRawDiff } from "@/lib/edit-diffs";
 import { issueApprovalLink } from "@/lib/approval-tokens";
 import { requireWorkspace } from "@/lib/auth";
 import { loadBlacklistRules } from "@/lib/blacklist";
@@ -336,6 +340,37 @@ export async function sendForApprovalAction(postId: string) {
 
   if (!post.currentText?.trim()) {
     redirect(`/app/posts/${postId}?error=no-text`);
+  }
+
+  // Flywheel capture (SPEC §4.8): how did the human edit the AI draft before
+  // sending? Best-effort — never blocks the send.
+  if (post.aiDraftText && post.currentText !== post.aiDraftText) {
+    const segments = diffWords(post.aiDraftText, post.currentText);
+    const rawDiff = renderRawDiff(segments);
+    let patternSummary: string | null = null;
+    try {
+      patternSummary = await summarizeEditPattern({
+        rawDiff,
+        workspaceId: workspace.id,
+        clientId: client.id,
+      });
+    } catch (error) {
+      console.error("edit pattern summary failed; storing diff without it:", error);
+    }
+    await db.insert(editDiffs).values({
+      postId,
+      clientId: client.id,
+      rawDiff,
+      patternSummary,
+    });
+    await logEvent("edits_per_draft", {
+      workspaceId: workspace.id,
+      meta: {
+        post_id: postId,
+        client_id: client.id,
+        chars_changed_ratio: changedCharsRatio(segments, post.aiDraftText.length),
+      },
+    });
   }
 
   // Snapshot what was sent; resend revokes any previous active link. The

@@ -100,7 +100,7 @@ SPEC.md is the source of truth · never violate CLAUDE.md guardrails.
       in finals, length ±20%, valid JSON from extractor/critique;
       `npm run eval`. (SPEC §6.4) — full green run pending fresh Gemini daily
       quota; see BLOCKERS.md.
-- [ ] B13. Flywheel capture: on send, diff ai_draft_text vs sent_text →
+- [x] B13. Flywheel capture: on send, diff ai_draft_text vs sent_text →
       edit_diffs with LLM one-line pattern summary; client comments linked.
 - [ ] B14. Voice tune-up screen: accumulated patterns → proposed spec field
       changes, accept/reject each → new version (source=flywheel). (SPEC §4.8)
