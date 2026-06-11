@@ -86,6 +86,7 @@ export const clients = pgTable("clients", {
   cadencePerWeek: integer("cadence_per_week"),
   notes: text("notes"),
   status: clientStatusEnum("status").notNull().default("active"),
+  nudgesEnabled: boolean("nudges_enabled").notNull().default(true),
   createdAt: timestamp("created_at", { withTimezone: true })
     .notNull()
     .defaultNow(),
@@ -157,6 +158,7 @@ export const approvalLinks = pgTable("approval_links", {
   token: text("token").notNull().unique(),
   status: approvalLinkStatusEnum("status").notNull().default("active"),
   expiresAt: timestamp("expires_at", { withTimezone: true }),
+  nudgesEnabled: boolean("nudges_enabled").notNull().default(true),
   createdAt: timestamp("created_at", { withTimezone: true })
     .notNull()
     .defaultNow(),

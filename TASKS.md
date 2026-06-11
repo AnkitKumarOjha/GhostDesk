@@ -54,7 +54,7 @@ SPEC.md is the source of truth · never violate CLAUDE.md guardrails.
 - [x] A17. Decision handling: status transitions, approvals + post_comments
       rows, permanent audit line on the post ("Approved by X · date"),
       ghostwriter email + dashboard notification. (SPEC §4.10–4.11)
-- [ ] A18. Nudge cron route (CRON_SECRET-protected, hourly): 24h and 48h
+- [x] A18. Nudge cron route (CRON_SECRET-protected, hourly): 24h and 48h
       reminders, max 2, per-client and per-link toggles, nudge history on the
       post; injectable clock for tests proving it never fires a third time.
 - [ ] A19. Approved queue: sorted by scheduled_for; Copy post / Open LinkedIn /

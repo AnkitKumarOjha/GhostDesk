@@ -121,6 +121,18 @@ export function ClientForm({
           placeholder="Anything that helps you write for them"
         />
       </div>
+      <div className="flex items-center gap-2">
+        <input
+          type="checkbox"
+          id="nudgesEnabled"
+          name="nudgesEnabled"
+          defaultChecked={client?.nudgesEnabled ?? true}
+          className="size-4"
+        />
+        <Label htmlFor="nudgesEnabled" className="font-normal">
+          Send automatic approval reminders (24h and 48h)
+        </Label>
+      </div>
       <div>
         <Button type="submit">{submitLabel}</Button>
       </div>

@@ -5,7 +5,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { getDb } from "@/db";
-import { clients, posts, statusHistory } from "@/db/schema";
+import { approvalLinks, clients, posts, statusHistory } from "@/db/schema";
 import { issueApprovalLink } from "@/lib/approval-tokens";
 import { requireWorkspace } from "@/lib/auth";
 import { sendEmail } from "@/lib/email";
@@ -159,6 +159,29 @@ export async function sendForApprovalAction(postId: string) {
 
   revalidatePath(`/app/posts/${postId}`);
   redirect(`/app/posts/${postId}?sent=${emailed ? "emailed" : "link-only"}`);
+}
+
+export async function toggleLinkNudgesAction(postId: string, linkId: string) {
+  const { workspace } = await requireWorkspace();
+  const db = getDb();
+
+  const row = await getPostForWorkspace(postId, workspace.id);
+  if (!row) {
+    redirect("/app/clients?error=not-found");
+  }
+
+  const link = await db.query.approvalLinks.findFirst({
+    where: and(eq(approvalLinks.id, linkId), eq(approvalLinks.postId, postId)),
+  });
+  if (link) {
+    await db
+      .update(approvalLinks)
+      .set({ nudgesEnabled: !link.nudgesEnabled })
+      .where(eq(approvalLinks.id, linkId));
+  }
+
+  revalidatePath(`/app/posts/${postId}`);
+  redirect(`/app/posts/${postId}`);
 }
 
 export async function movePostAction(postId: string, to: string) {

@@ -6,11 +6,15 @@ import { PostEditor } from "@/components/posts/post-editor";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { getDb } from "@/db";
-import { approvalLinks, approvals, postComments } from "@/db/schema";
+import { approvalLinks, approvals, nudges, postComments } from "@/db/schema";
 import { requireWorkspace } from "@/lib/auth";
 import { POST_STATUS_LABELS } from "@/lib/post-status";
 import { getPostForWorkspace } from "@/lib/posts";
-import { sendForApprovalAction, updatePostContentAction } from "../actions";
+import {
+  sendForApprovalAction,
+  toggleLinkNudgesAction,
+  updatePostContentAction,
+} from "../actions";
 
 export default async function PostPage({
   params,
@@ -63,8 +67,17 @@ export default async function PostPage({
       minute: "2-digit",
     });
 
+  const linkNudges = activeLink
+    ? await db.query.nudges.findMany({
+        where: eq(nudges.approvalLinkId, activeLink.id),
+      })
+    : [];
+
   const saveAction = updatePostContentAction.bind(null, post.id);
   const sendAction = sendForApprovalAction.bind(null, post.id);
+  const toggleNudgesAction = activeLink
+    ? toggleLinkNudgesAction.bind(null, post.id, activeLink.id)
+    : null;
 
   return (
     <div className="flex flex-col gap-6">
@@ -160,11 +173,37 @@ export default async function PostPage({
                 : ""}{" "}
               Waiting for {client.name} to decide.
             </p>
-            <form action={sendAction}>
-              <Button type="submit" variant="outline" size="sm">
-                Resend (revokes this link)
-              </Button>
-            </form>
+            {linkNudges.length > 0 && (
+              <ul className="text-xs text-muted-foreground">
+                {linkNudges.map((nudge) => (
+                  <li key={nudge.id}>
+                    Reminder {nudge.n} sent{" "}
+                    {nudge.sentAt.toLocaleString("en-US", {
+                      month: "short",
+                      day: "numeric",
+                      hour: "numeric",
+                      minute: "2-digit",
+                    })}
+                  </li>
+                ))}
+              </ul>
+            )}
+            <div className="flex flex-wrap gap-2">
+              <form action={sendAction}>
+                <Button type="submit" variant="outline" size="sm">
+                  Resend (revokes this link)
+                </Button>
+              </form>
+              {toggleNudgesAction && (
+                <form action={toggleNudgesAction}>
+                  <Button type="submit" variant="ghost" size="sm">
+                    {activeLink.nudgesEnabled
+                      ? "Pause reminders"
+                      : "Resume reminders"}
+                  </Button>
+                </form>
+              )}
+            </div>
           </div>
         ) : (
           <div className="flex flex-col gap-2">

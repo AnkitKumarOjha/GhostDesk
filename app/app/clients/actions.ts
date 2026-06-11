@@ -40,6 +40,9 @@ const clientInputSchema = z.object({
     .transform((value) => (value === "" ? null : value))
     .nullish(),
   status: z.enum(["active", "paused", "archived"]).default("active"),
+  nudgesEnabled: z
+    .union([z.literal("on"), z.null()])
+    .transform((value) => value === "on"),
 });
 
 function parseClientForm(formData: FormData) {
@@ -53,6 +56,7 @@ function parseClientForm(formData: FormData) {
     cadencePerWeek: formData.get("cadencePerWeek") ?? "",
     notes: formData.get("notes"),
     status: formData.get("status") ?? "active",
+    nudgesEnabled: formData.get("nudgesEnabled"),
   });
 }
 
