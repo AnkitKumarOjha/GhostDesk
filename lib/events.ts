@@ -20,6 +20,8 @@ export const EVENT_NAMES = [
   "report_generated",
   "plan_changed",
   "churn_reason",
+  // Not in the §4.16 list: per-call token usage logging required by SPEC §6.1.
+  "ai_call",
 ] as const;
 
 export type EventName = (typeof EVENT_NAMES)[number];

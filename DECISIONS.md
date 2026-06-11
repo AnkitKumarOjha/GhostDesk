@@ -22,6 +22,16 @@
 - **Email degrades gracefully**: a missing `RESEND_API_KEY` (or send failure)
   never fails the mutation — the UI falls back to "copy the link yourself".
   Optional `EMAIL_FROM` env overrides the default Resend sender. (A15)
+- **`ai_call` event name added beyond the SPEC §4.16 list** — §6.1 requires
+  token usage "logged per call into events meta"; a dedicated event per AI call
+  is the most direct, queryable shape. Meta carries pass/provider/model/tokens/
+  duration, never prompt text. (B1)
+- **Groq fallback model is configurable via optional `AI_MODEL_FALLBACK`**
+  (default `llama-3.3-70b-versatile`). SPEC names Groq as fallback but no model;
+  fallback activates only when `GROQ_API_KEY` is set and primary ≠ groq. (B1)
+- **Anthropic/OpenAI API keys use the SDK-standard env names**
+  (`ANTHROPIC_API_KEY`/`OPENAI_API_KEY`) — SPEC §9 only lists Gemini/Groq keys,
+  but §6.1 allows those providers; the AI SDK reads its standard names. (B1)
 - **RLS tests assert the migration contract** (every schema table has RLS
   enabled + policies, detailed checks on `clients`) rather than spinning up a
   live Postgres, which unit tests can't assume. App server code connects as

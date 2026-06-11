@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { EVENT_NAMES } from "./events";
 
 describe("EVENT_NAMES", () => {
-  it("matches the SPEC §4.16 instrumentation list exactly", () => {
+  it("matches the SPEC §4.16 instrumentation list plus ai_call (§6.1 token logging)", () => {
     expect([...EVENT_NAMES]).toEqual([
       "signup",
       "onboarding_step_completed",
@@ -23,6 +23,7 @@ describe("EVENT_NAMES", () => {
       "report_generated",
       "plan_changed",
       "churn_reason",
+      "ai_call",
     ]);
   });
 });
