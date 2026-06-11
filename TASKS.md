@@ -38,7 +38,7 @@ SPEC.md is the source of truth · never violate CLAUDE.md guardrails.
       scheduled_for based. (SPEC §4.2)
 - [x] A10. "Needs attention" dashboard: all five sections of SPEC §4.3, with
       friendly empty states, rows deep-linking to posts.
-- [ ] A11. Post editor: line-break-preserving textarea, live char count with
+- [x] A11. Post editor: line-break-preserving textarea, live char count with
       3,000-char warning, scheduled_for picker. (SPEC §4.12, §4.10)
 - [ ] A12. LinkedIn-style preview card with mobile/desktop toggle and
       "...see more" truncation (approximate, labeled as such). (SPEC §4.10)
