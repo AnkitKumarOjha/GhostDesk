@@ -36,7 +36,7 @@ SPEC.md is the source of truth · never violate CLAUDE.md guardrails.
       published, drag between columns, status_history rows. (SPEC §4.2)
 - [x] A9. Master calendar (month + week) across clients, color-coded,
       scheduled_for based. (SPEC §4.2)
-- [ ] A10. "Needs attention" dashboard: all five sections of SPEC §4.3, with
+- [x] A10. "Needs attention" dashboard: all five sections of SPEC §4.3, with
       friendly empty states, rows deep-linking to posts.
 - [ ] A11. Post editor: line-break-preserving textarea, live char count with
       3,000-char warning, scheduled_for picker. (SPEC §4.12, §4.10)

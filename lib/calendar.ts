@@ -62,6 +62,10 @@ export function isSameMonth(a: Date, b: Date): boolean {
   );
 }
 
+export function hoursSince(date: Date, now: Date = new Date()): number {
+  return Math.floor((now.getTime() - date.getTime()) / 3_600_000);
+}
+
 // Deterministic per-client colors: stable order index → palette class.
 export const CLIENT_COLOR_CLASSES = [
   "bg-blue-500",
