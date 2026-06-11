@@ -78,6 +78,12 @@
 - **Groq fallback model is `openai/gpt-oss-120b`, not llama-3.3** — the
   critique/extract passes need `json_schema` structured outputs, which Groq's
   llama-3.3-70b rejects (observed live). (B12)
+- **Tune-up proposals persist on `clients.tune_up_proposals`** (migration
+  0007) so accept/reject works across two requests without client-side state.
+  Proposals are limited to a fixed enum of string/list spec fields — hooks and
+  numeric sentence stats are excluded from one-click acceptance (those belong
+  in the full spec editor). Dismissing clears proposals without a new
+  version. (B14)
 - **RLS tests assert the migration contract** (every schema table has RLS
   enabled + policies, detailed checks on `clients`) rather than spinning up a
   live Postgres, which unit tests can't assume. App server code connects as

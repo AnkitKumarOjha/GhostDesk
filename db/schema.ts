@@ -87,6 +87,10 @@ export const clients = pgTable("clients", {
   notes: text("notes"),
   // Tone quiz answers (SPEC §4.5); added in migration 0004.
   toneQuiz: jsonb("tone_quiz").$type<import("@/lib/tone-quiz").ToneQuiz>(),
+  // Pending tune-up proposals awaiting accept/reject (SPEC §4.8); migration 0007.
+  tuneUpProposals: jsonb("tune_up_proposals").$type<
+    import("@/lib/ai/tune-up").TuneUpProposal[]
+  >(),
   status: clientStatusEnum("status").notNull().default("active"),
   nudgesEnabled: boolean("nudges_enabled").notNull().default(true),
   createdAt: timestamp("created_at", { withTimezone: true })

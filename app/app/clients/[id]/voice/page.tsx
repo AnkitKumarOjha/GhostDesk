@@ -121,11 +121,18 @@ export default async function VoiceTrainingPage({
             </SubmitButton>
           </form>
           {latestSpec && (
-            <Button asChild variant="outline">
-              <Link href={`/app/clients/${client.id}/voice/spec`}>
-                View / edit spec
-              </Link>
-            </Button>
+            <>
+              <Button asChild variant="outline">
+                <Link href={`/app/clients/${client.id}/voice/spec`}>
+                  View / edit spec
+                </Link>
+              </Button>
+              <Button asChild variant="outline">
+                <Link href={`/app/clients/${client.id}/voice/tune-up`}>
+                  Voice tune-up
+                </Link>
+              </Button>
+            </>
           )}
           {voicePosts.length > 0 && voicePosts.length < 5 && (
             <p className="text-sm text-muted-foreground">

@@ -119,7 +119,9 @@ export default async function VoiceSpecPage({
       )}
       {saved && (
         <p className="text-sm text-emerald-700" role="status">
-          Saved as v{saved} (human).
+          {saved === "flywheel"
+            ? "Tune-up applied — new flywheel version is now live."
+            : `Saved as v${saved} (human).`}
         </p>
       )}
       {isOldVersion && (

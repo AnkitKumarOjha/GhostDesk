@@ -1,0 +1,1 @@
+ALTER TABLE "clients" ADD COLUMN "tune_up_proposals" jsonb;

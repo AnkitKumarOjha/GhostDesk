@@ -1,13 +1,21 @@
 "use server";
 
-import { and, eq, max } from "drizzle-orm";
+import { and, desc, eq, inArray, max } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { notFound, redirect } from "next/navigation";
 import { z } from "zod";
 import { getDb } from "@/db";
-import { clientPosts, clients, voiceSpecs } from "@/db/schema";
+import {
+  clientPosts,
+  clients,
+  editDiffs,
+  postComments,
+  posts,
+  voiceSpecs,
+} from "@/db/schema";
 import { aiEmbed } from "@/lib/ai";
 import { extractVoiceSpec } from "@/lib/ai/extract";
+import { applyProposals, proposeTuneUp } from "@/lib/ai/tune-up";
 import { requireWorkspace } from "@/lib/auth";
 import { logEvent } from "@/lib/events";
 import type { VoiceSpec } from "@/lib/voice-spec";
@@ -230,6 +238,122 @@ export async function generateVoiceSpecAction(clientId: string) {
 
   revalidatePath(voicePath(clientId));
   redirect(`${voicePath(clientId)}?spec=${version}`);
+}
+
+function tuneUpPath(clientId: string) {
+  return `${voicePath(clientId)}/tune-up`;
+}
+
+export async function proposeTuneUpAction(clientId: string) {
+  const { workspace } = await requireClientInWorkspace(clientId);
+  const db = getDb();
+
+  const latestSpec = await db.query.voiceSpecs.findFirst({
+    where: eq(voiceSpecs.clientId, clientId),
+    orderBy: [desc(voiceSpecs.version)],
+  });
+  if (!latestSpec) {
+    redirect(`${tuneUpPath(clientId)}?error=no-spec`);
+  }
+
+  // Evidence accumulated since the current spec version.
+  const diffs = await db.query.editDiffs.findMany({
+    where: eq(editDiffs.clientId, clientId),
+    orderBy: [desc(editDiffs.createdAt)],
+    limit: 20,
+  });
+  const clientPostIds = (
+    await db.query.posts.findMany({
+      where: eq(posts.clientId, clientId),
+      columns: { id: true },
+    })
+  ).map((post) => post.id);
+  const comments =
+    clientPostIds.length > 0
+      ? await db.query.postComments.findMany({
+          where: inArray(postComments.postId, clientPostIds),
+          orderBy: [desc(postComments.createdAt)],
+          limit: 30,
+        })
+      : [];
+
+  if (diffs.length === 0 && comments.length === 0) {
+    redirect(`${tuneUpPath(clientId)}?error=no-evidence`);
+  }
+
+  try {
+    const proposals = await proposeTuneUp({
+      spec: latestSpec.spec,
+      patternSummaries: diffs
+        .map((diff) => diff.patternSummary)
+        .filter((summary): summary is string => Boolean(summary)),
+      clientComments: comments.map((comment) => comment.body),
+      rawDiffSamples: diffs.slice(0, 5).map((diff) => diff.rawDiff),
+      workspaceId: workspace.id,
+      clientId,
+    });
+    await db
+      .update(clients)
+      .set({ tuneUpProposals: proposals })
+      .where(eq(clients.id, clientId));
+  } catch (error) {
+    console.error("tune-up proposal failed:", error);
+    redirect(`${tuneUpPath(clientId)}?error=propose-failed`);
+  }
+
+  revalidatePath(tuneUpPath(clientId));
+  redirect(tuneUpPath(clientId));
+}
+
+export async function applyTuneUpAction(clientId: string, formData: FormData) {
+  const { workspace, client } = await requireClientInWorkspace(clientId);
+  const db = getDb();
+
+  const proposals = client.tuneUpProposals ?? [];
+  const accepted = proposals.filter(
+    (_, index) => formData.get(`accept${index}`) === "on",
+  );
+
+  if (accepted.length > 0) {
+    const latestSpec = await db.query.voiceSpecs.findFirst({
+      where: eq(voiceSpecs.clientId, clientId),
+      orderBy: [desc(voiceSpecs.version)],
+    });
+    if (!latestSpec) {
+      redirect(`${tuneUpPath(clientId)}?error=no-spec`);
+    }
+    const version = await nextVoiceSpecVersion(clientId);
+    await db.insert(voiceSpecs).values({
+      clientId,
+      version,
+      spec: applyProposals(latestSpec.spec, accepted),
+      source: "flywheel",
+    });
+    await logEvent("voice_spec_edited", {
+      workspaceId: workspace.id,
+      meta: {
+        client_id: clientId,
+        version,
+        source: "flywheel",
+        accepted: accepted.length,
+        rejected: proposals.length - accepted.length,
+      },
+    });
+  }
+
+  // Reviewed either way — clear the pending proposals.
+  await db
+    .update(clients)
+    .set({ tuneUpProposals: null })
+    .where(eq(clients.id, clientId));
+
+  revalidatePath(tuneUpPath(clientId));
+  revalidatePath(`${voicePath(clientId)}/spec`);
+  redirect(
+    accepted.length > 0
+      ? `${voicePath(clientId)}/spec?saved=flywheel`
+      : `${tuneUpPath(clientId)}?dismissed=1`,
+  );
 }
 
 export async function deleteVoicePostAction(
