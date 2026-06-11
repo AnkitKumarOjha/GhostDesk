@@ -161,6 +161,34 @@ export async function sendForApprovalAction(postId: string) {
   redirect(`/app/posts/${postId}?sent=${emailed ? "emailed" : "link-only"}`);
 }
 
+export async function markPublishedAction(postId: string) {
+  const { workspace } = await requireWorkspace();
+
+  const row = await getPostForWorkspace(postId, workspace.id);
+  if (!row) {
+    redirect("/app/queue?error=not-found");
+  }
+  if (row.post.status !== "approved") {
+    redirect("/app/queue?error=not-approved");
+  }
+
+  await transitionPostStatus({
+    postId,
+    from: row.post.status,
+    to: "published",
+    extra: { publishedAt: new Date() },
+  });
+
+  await logEvent("post_published", {
+    workspaceId: workspace.id,
+    meta: { post_id: postId, client_id: row.post.clientId },
+  });
+
+  revalidatePath("/app/queue");
+  revalidatePath(`/app/clients/${row.post.clientId}`);
+  redirect("/app/queue?published=1");
+}
+
 export async function toggleLinkNudgesAction(postId: string, linkId: string) {
   const { workspace } = await requireWorkspace();
   const db = getDb();

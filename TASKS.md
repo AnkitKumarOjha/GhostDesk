@@ -57,7 +57,7 @@ SPEC.md is the source of truth · never violate CLAUDE.md guardrails.
 - [x] A18. Nudge cron route (CRON_SECRET-protected, hourly): 24h and 48h
       reminders, max 2, per-client and per-link toggles, nudge history on the
       post; injectable clock for tests proving it never fires a third time.
-- [ ] A19. Approved queue: sorted by scheduled_for; Copy post / Open LinkedIn /
+- [x] A19. Approved queue: sorted by scheduled_for; Copy post / Open LinkedIn /
       Mark as published (sets published_at). (SPEC §4.12)
 - [ ] A20. Morning publish-reminder cron emailing that day's approved posts.
 - [ ] A21. Wire all Milestone A events from SPEC §4.16 (approval_link_sent,
