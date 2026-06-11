@@ -2,24 +2,27 @@ import { getDb } from "@/db";
 import { events } from "@/db/schema";
 
 // Event names per SPEC §4.16. Parameters go in `meta`.
-export type EventName =
-  | "signup"
-  | "onboarding_step_completed"
-  | "client_created"
-  | "voice_posts_added"
-  | "voice_spec_created"
-  | "voice_spec_edited"
-  | "draft_generated"
-  | "voice_check_run"
-  | "approval_link_sent" // ACTIVATION
-  | "approval_nudge_sent"
-  | "approval_decided"
-  | "edits_per_draft"
-  | "post_published"
-  | "metrics_entered"
-  | "report_generated"
-  | "plan_changed"
-  | "churn_reason";
+export const EVENT_NAMES = [
+  "signup",
+  "onboarding_step_completed",
+  "client_created",
+  "voice_posts_added",
+  "voice_spec_created",
+  "voice_spec_edited",
+  "draft_generated",
+  "voice_check_run",
+  "approval_link_sent", // ACTIVATION
+  "approval_nudge_sent",
+  "approval_decided",
+  "edits_per_draft",
+  "post_published",
+  "metrics_entered",
+  "report_generated",
+  "plan_changed",
+  "churn_reason",
+] as const;
+
+export type EventName = (typeof EVENT_NAMES)[number];
 
 /**
  * Writes an instrumentation event. Never throws: analytics must not break
