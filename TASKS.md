@@ -90,7 +90,7 @@ SPEC.md is the source of truth · never violate CLAUDE.md guardrails.
 - [x] B7. Retrieval: cosine top-3 over client_posts embeddings, in app code.
 - [x] B8. DRAFT pass per SPEC §6.2 (voice spec + exemplars + rules, output post
       text only, ≤3000 chars).
-- [ ] B9. CRITIQUE pass: JSON violations[{type, excerpt, why, fix}],
+- [x] B9. CRITIQUE pass: JSON violations[{type, excerpt, why, fix}],
       voice_match_score, rewrite_instructions. (SPEC §6.2)
 - [ ] B10. REWRITE pass; chain endpoint draft→critique→rewrite; 1-or-3 variants
       option (default 1); store ai_draft_text.
