@@ -11,6 +11,7 @@ import { extractVoiceSpec } from "@/lib/ai/extract";
 import { requireWorkspace } from "@/lib/auth";
 import { logEvent } from "@/lib/events";
 import type { VoiceSpec } from "@/lib/voice-spec";
+import { voiceSpecFromForm } from "@/lib/voice-spec-form";
 import {
   MAX_POSTS_PER_PASTE,
   MAX_VOICE_POST_LENGTH,
@@ -163,6 +164,36 @@ export async function updateVoicePostAction(
   redirect(voicePath(clientId));
 }
 
+async function nextVoiceSpecVersion(clientId: string): Promise<number> {
+  const [latest] = await getDb()
+    .select({ version: max(voiceSpecs.version) })
+    .from(voiceSpecs)
+    .where(eq(voiceSpecs.clientId, clientId));
+  return (latest?.version ?? 0) + 1;
+}
+
+export async function saveVoiceSpecAction(clientId: string, formData: FormData) {
+  const { workspace } = await requireClientInWorkspace(clientId);
+
+  const spec = voiceSpecFromForm(formData);
+  if (!spec) {
+    redirect(`${voicePath(clientId)}/spec?error=invalid`);
+  }
+
+  const version = await nextVoiceSpecVersion(clientId);
+  await getDb()
+    .insert(voiceSpecs)
+    .values({ clientId, version, spec, source: "human" });
+
+  await logEvent("voice_spec_edited", {
+    workspaceId: workspace.id,
+    meta: { client_id: clientId, version, source: "human" },
+  });
+
+  revalidatePath(`${voicePath(clientId)}/spec`);
+  redirect(`${voicePath(clientId)}/spec?saved=${version}`);
+}
+
 export async function generateVoiceSpecAction(clientId: string) {
   const { workspace, client } = await requireClientInWorkspace(clientId);
   const db = getDb();
@@ -188,11 +219,7 @@ export async function generateVoiceSpecAction(clientId: string) {
     redirect(`${voicePath(clientId)}?error=extract-failed`);
   }
 
-  const [latest] = await db
-    .select({ version: max(voiceSpecs.version) })
-    .from(voiceSpecs)
-    .where(eq(voiceSpecs.clientId, clientId));
-  const version = (latest?.version ?? 0) + 1;
+  const version = await nextVoiceSpecVersion(clientId);
 
   await db.insert(voiceSpecs).values({ clientId, version, spec, source: "ai" });
 

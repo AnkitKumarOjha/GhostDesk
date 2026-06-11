@@ -85,7 +85,7 @@ SPEC.md is the source of truth · never violate CLAUDE.md guardrails.
 - [x] B5. EXTRACTOR pass: JSON-schema output matching SPEC §4.6 exactly,
       verbatim hook/phrase examples only from real posts; writes versioned
       voice_specs (source=ai).
-- [ ] B6. Voice spec UI: editable form for every field + friendly summary card;
+- [x] B6. Voice spec UI: editable form for every field + friendly summary card;
       saving creates version (source=human). Low-data flag when <5 posts.
 - [ ] B7. Retrieval: cosine top-3 over client_posts embeddings, in app code.
 - [ ] B8. DRAFT pass per SPEC §6.2 (voice spec + exemplars + rules, output post

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { and, desc, eq } from "drizzle-orm";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { SubmitButton } from "@/components/submit-button";
 import {
   Card,
@@ -119,6 +120,13 @@ export default async function VoiceTrainingPage({
               {latestSpec ? "Re-extract voice spec" : "Extract voice spec"}
             </SubmitButton>
           </form>
+          {latestSpec && (
+            <Button asChild variant="outline">
+              <Link href={`/app/clients/${client.id}/voice/spec`}>
+                View / edit spec
+              </Link>
+            </Button>
+          )}
           {voicePosts.length > 0 && voicePosts.length < 5 && (
             <p className="text-sm text-muted-foreground">
               Works best with 10+ posts — extraction will run but flag low data.

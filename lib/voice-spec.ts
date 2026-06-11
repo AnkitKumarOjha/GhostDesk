@@ -122,6 +122,48 @@ export function mergeQuizIntoSpec(
   };
 }
 
+/**
+ * Short human-readable traits for the summary card, e.g.
+ * "short, punchy sentences · one-line paragraphs · no emojis".
+ */
+export function voiceSpecSummary(spec: VoiceSpec): string[] {
+  const traits: string[] = [];
+
+  const avg = spec.sentence_stats.avg_sentence_length_words;
+  traits.push(
+    avg < 10
+      ? "short, punchy sentences"
+      : avg > 16
+        ? "long, flowing sentences"
+        : "mixed sentence lengths",
+  );
+
+  traits.push(
+    {
+      one_line: "one-line paragraphs",
+      blocks: "block paragraphs",
+      mixed: "mixed paragraph style",
+    }[spec.sentence_stats.paragraph_style],
+  );
+
+  const emojiPolicy = spec.formatting.emoji_policy.toLowerCase();
+  if (/never|none|no emojis?/.test(emojiPolicy)) {
+    traits.push("no emojis");
+  } else if (spec.formatting.observed_emojis.length > 0) {
+    traits.push(`emojis: ${spec.formatting.observed_emojis.slice(0, 3).join(" ")}`);
+  }
+
+  if (spec.opinions_and_stances.length >= 3) traits.push("opinionated");
+  if (spec.topics.length > 0) {
+    traits.push(`writes about ${spec.topics.slice(0, 3).join(", ")}`);
+  }
+  if (spec.vocabulary.banned_words.length > 0) {
+    traits.push(`${spec.vocabulary.banned_words.length} banned words`);
+  }
+
+  return traits;
+}
+
 /** Static extractor instructions — stable across clients, so cacheable. */
 export const EXTRACTOR_SYSTEM = `You analyze a LinkedIn creator's past posts and produce a JSON voice specification used to ghostwrite in their exact voice.
 
