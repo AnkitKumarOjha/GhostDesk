@@ -1,6 +1,7 @@
 import { eq } from "drizzle-orm";
 import { getDb } from "@/db";
 import { users, workspaces } from "@/db/schema";
+import { logEvent } from "@/lib/events";
 
 export type AuthUser = {
   id: string;
@@ -42,6 +43,8 @@ export async function ensureUserAndWorkspace(authUser: AuthUser) {
       founding: false,
     })
     .returning();
+
+  await logEvent("signup", { workspaceId: workspace.id });
 
   return { workspace, created: true };
 }
