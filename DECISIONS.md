@@ -32,6 +32,11 @@
 - **Anthropic/OpenAI API keys use the SDK-standard env names**
   (`ANTHROPIC_API_KEY`/`OPENAI_API_KEY`) — SPEC §9 only lists Gemini/Groq keys,
   but §6.1 allows those providers; the AI SDK reads its standard names. (B1)
+- **Voice post ingestion limits and degradation** — bulk paste splits on a
+  line of 3+ dashes (`---`), capped at 50 posts per paste and 6,000 chars per
+  post (SPEC says 10–30 posts; caps are generous guards). Embedding failures
+  (missing key/quota) save the post with `embedding = null` instead of failing
+  the mutation — retrieval skips those, re-saving recomputes. (B2)
 - **RLS tests assert the migration contract** (every schema table has RLS
   enabled + policies, detailed checks on `clients`) rather than spinning up a
   live Postgres, which unit tests can't assume. App server code connects as

@@ -52,6 +52,9 @@ export default async function ClientDetailPage({
         </div>
         <div className="flex gap-2">
           <Button asChild variant="outline">
+            <Link href={`/app/clients/${client.id}/voice`}>Voice training</Link>
+          </Button>
+          <Button asChild variant="outline">
             <Link href={`/app/clients/${client.id}/edit`}>Edit</Link>
           </Button>
           <form action={deleteWithId}>

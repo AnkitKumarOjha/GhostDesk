@@ -76,7 +76,7 @@ SPEC.md is the source of truth · never violate CLAUDE.md guardrails.
 - [x] B1. lib/ai adapter on Vercel AI SDK: provider + per-pass models from env
       (SPEC §6.1), Gemini Flash default, Groq fallback, prompt-caching for the
       static prefix where supported, token usage logged to events meta.
-- [ ] B2. client_posts paste-in (bulk split + single), edit/delete; embedding
+- [x] B2. client_posts paste-in (bulk split + single), edit/delete; embedding
       computed on save, stored jsonb. (SPEC §4.4)
 - [ ] B3. Tone quiz (5 questions, SPEC §4.5) at client creation; answers stored;
       "never use" answers merged into per-client banned list.
