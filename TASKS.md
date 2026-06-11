@@ -34,7 +34,7 @@ SPEC.md is the source of truth · never violate CLAUDE.md guardrails.
       Solo blocked at client #6 — plus gating unit test.
 - [x] A8. Posts + kanban per client: statuses idea→draft→in_review→approved→
       published, drag between columns, status_history rows. (SPEC §4.2)
-- [ ] A9. Master calendar (month + week) across clients, color-coded,
+- [x] A9. Master calendar (month + week) across clients, color-coded,
       scheduled_for based. (SPEC §4.2)
 - [ ] A10. "Needs attention" dashboard: all five sections of SPEC §4.3, with
       friendly empty states, rows deep-linking to posts.
