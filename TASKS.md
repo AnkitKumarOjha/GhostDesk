@@ -59,7 +59,7 @@ SPEC.md is the source of truth · never violate CLAUDE.md guardrails.
       post; injectable clock for tests proving it never fires a third time.
 - [x] A19. Approved queue: sorted by scheduled_for; Copy post / Open LinkedIn /
       Mark as published (sets published_at). (SPEC §4.12)
-- [ ] A20. Morning publish-reminder cron emailing that day's approved posts.
+- [x] A20. Morning publish-reminder cron emailing that day's approved posts.
 - [ ] A21. Wire all Milestone A events from SPEC §4.16 (approval_link_sent,
       approval_nudge_sent, approval_decided with hours_to_decision, etc.).
 
