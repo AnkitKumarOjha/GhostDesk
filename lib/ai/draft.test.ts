@@ -73,7 +73,7 @@ describe("buildDraftPrompt", () => {
     expect(
       buildDraftPrompt({ brief: "launch story", angle: "vulnerable", lengthTarget: 900 }),
     ).toBe(
-      "Brief: launch story\nAngle: vulnerable\nLength target: about 900 characters (stay within ±20%).",
+      "Brief: launch story\nAngle: vulnerable\nLength target: about 900 characters. Hard bounds: write no fewer than 810 and no more than 990 characters.",
     );
     expect(buildDraftPrompt({ brief: "launch story" })).toContain(
       "Length: typical for this client's posts.",

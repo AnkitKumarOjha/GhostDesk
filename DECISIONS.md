@@ -65,6 +65,19 @@
   skipped when the critique is clean; after a rewrite, one bounded follow-up
   rewrite fires only if deterministic blacklist hits remain. 3-variant chains
   run in parallel. (B10)
+- **Evals are a separate vitest project** (`evals/*.eval.ts`, own config,
+  `npm run eval`) so the real-API suite never runs inside `npm test`. They use
+  injected deps (no DB, no events) and a hand-written fixture client; briefs
+  carry explicit length targets. (B12)
+- **Reasoning models get a small budget on text passes** — observed live:
+  gpt-oss-120b on Groq spent 2046/2048 output tokens on reasoning and returned
+  an empty post. The adapter now sets Groq `reasoningEffort: "low"` and Gemini
+  `thinkingBudget: 1024` for aiGenerateText (not for the JSON passes, which
+  benefit from thinking), and draft/rewrite caps are 4096 tokens — big enough
+  for thinking + a full post, small enough for Groq's 8k TPM free tier. (B12)
+- **Groq fallback model is `openai/gpt-oss-120b`, not llama-3.3** — the
+  critique/extract passes need `json_schema` structured outputs, which Groq's
+  llama-3.3-70b rejects (observed live). (B12)
 - **RLS tests assert the migration contract** (every schema table has RLS
   enabled + policies, detailed checks on `clients`) rather than spinning up a
   live Postgres, which unit tests can't assume. App server code connects as

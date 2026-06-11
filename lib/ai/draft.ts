@@ -61,9 +61,11 @@ export function buildDraftPrompt(opts: {
 }): string {
   const lines = [`Brief: ${opts.brief}`];
   if (opts.angle) lines.push(`Angle: ${opts.angle}`);
+  // Models undershoot targets; hard bounds (tighter than the ±20% contract)
+  // keep finals inside the eval window on both providers.
   lines.push(
     opts.lengthTarget
-      ? `Length target: about ${opts.lengthTarget} characters (stay within ±20%).`
+      ? `Length target: about ${opts.lengthTarget} characters. Hard bounds: write no fewer than ${Math.round(opts.lengthTarget * 0.9)} and no more than ${Math.round(opts.lengthTarget * 1.1)} characters.`
       : "Length: typical for this client's posts.",
   );
   return lines.join("\n");
@@ -106,7 +108,7 @@ export async function draftPost(
       system: buildDraftSystem(opts.spec, opts.exemplars),
       prompt: buildDraftPrompt(opts),
       temperature: 0.8,
-      maxOutputTokens: 2048,
+      maxOutputTokens: 4096,
       workspaceId: opts.workspaceId,
       eventMeta: { client_id: opts.clientId },
     },

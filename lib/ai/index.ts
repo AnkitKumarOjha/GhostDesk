@@ -7,6 +7,7 @@ import {
   generateObject,
   generateText,
   type EmbeddingModel,
+  type JSONValue,
   type LanguageModel,
   type LanguageModelUsage,
   type ModelMessage,
@@ -161,6 +162,24 @@ async function callWithFallback<R extends { usage: LanguageModelUsage }>(
   return { raw, info };
 }
 
+/**
+ * Drafting is style transfer, not deep reasoning: cap reasoning on the text
+ * passes so the output budget isn't consumed by thoughts before any text is
+ * emitted (observed: gpt-oss on Groq spent 2046 of 2048 tokens reasoning and
+ * returned an empty post; Gemini 2.5 thinking does the same under tight caps).
+ */
+function textPassProviderOptions(
+  provider: AiProvider,
+): Record<string, Record<string, JSONValue>> | undefined {
+  if (provider === "gemini") {
+    return { google: { thinkingConfig: { thinkingBudget: 1024 } } };
+  }
+  if (provider === "groq") {
+    return { groq: { reasoningEffort: "low" } };
+  }
+  return undefined;
+}
+
 export async function aiGenerateText(
   opts: AiCallOptions,
   deps: AiDeps = defaultDeps,
@@ -170,6 +189,7 @@ export async function aiGenerateText(
       model,
       temperature: opts.temperature,
       maxOutputTokens: opts.maxOutputTokens,
+      providerOptions: textPassProviderOptions(provider),
       ...promptArgs(opts, provider),
     }),
   );

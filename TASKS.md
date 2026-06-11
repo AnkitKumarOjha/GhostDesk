@@ -96,9 +96,10 @@ SPEC.md is the source of truth · never violate CLAUDE.md guardrails.
       option (default 1); store ai_draft_text.
 - [x] B11. Editor integration: "what the voice check fixed" collapsed panel,
       standalone Voice Check with inline flags, Rewrite-selection-in-voice.
-- [ ] B12. evals/: seeded fixture client, 5 briefs, asserts zero blacklist hits
+- [x] B12. evals/: seeded fixture client, 5 briefs, asserts zero blacklist hits
       in finals, length ±20%, valid JSON from extractor/critique;
-      `npm run eval`. (SPEC §6.4)
+      `npm run eval`. (SPEC §6.4) — full green run pending fresh Gemini daily
+      quota; see BLOCKERS.md.
 - [ ] B13. Flywheel capture: on send, diff ai_draft_text vs sent_text →
       edit_diffs with LLM one-line pattern summary; client comments linked.
 - [ ] B14. Voice tune-up screen: accumulated patterns → proposed spec field

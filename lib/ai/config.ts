@@ -20,7 +20,9 @@ export interface AiConfig {
 }
 
 const DEFAULT_MODEL = "gemini-2.5-flash";
-const DEFAULT_FALLBACK_MODEL = "llama-3.3-70b-versatile";
+// Groq-hosted open model that supports json_schema structured outputs — the
+// critique/extract passes need it (llama-3.3 on Groq rejects json_schema).
+const DEFAULT_FALLBACK_MODEL = "openai/gpt-oss-120b";
 const DEFAULT_EMBEDDINGS_MODEL = "text-embedding-004";
 
 function parseProvider(raw: string | undefined, envName: string): AiProvider {

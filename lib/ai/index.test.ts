@@ -75,7 +75,7 @@ describe("getAiConfig", () => {
     });
     expect(config.fallback).toEqual({
       provider: "groq",
-      model: "llama-3.3-70b-versatile",
+      model: "openai/gpt-oss-120b",
     });
   });
 
@@ -156,7 +156,7 @@ describe("aiGenerateText", () => {
             throw new Error("quota exceeded");
           },
         }),
-        "groq/llama-3.3-70b-versatile": new MockLanguageModelV3({
+        "groq/openai/gpt-oss-120b": new MockLanguageModelV3({
           doGenerate: textResult("from groq"),
         }),
       },
@@ -165,7 +165,7 @@ describe("aiGenerateText", () => {
     expect(result.text).toBe("from groq");
     expect(result.fellBack).toBe(true);
     expect(result.provider).toBe("groq");
-    expect(result.model).toBe("llama-3.3-70b-versatile");
+    expect(result.model).toBe("openai/gpt-oss-120b");
     const meta = (log.mock.calls[0] as unknown as [string, { meta: Record<string, unknown> }])[1]
       .meta;
     expect(meta.fell_back).toBe(true);
