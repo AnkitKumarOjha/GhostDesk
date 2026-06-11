@@ -30,7 +30,7 @@ SPEC.md is the source of truth · never violate CLAUDE.md guardrails.
       README section: deploy steps for Vercel + Supabase free tier.
 - [x] A6. RLS policies: every table scoped via workspace ownership; public
       token routes use service role server-side only. Tests for one table.
-- [ ] A7. Clients CRUD (all fields SPEC §4.1) with server-side plan gating —
+- [x] A7. Clients CRUD (all fields SPEC §4.1) with server-side plan gating —
       Solo blocked at client #6 — plus gating unit test.
 - [ ] A8. Posts + kanban per client: statuses idea→draft→in_review→approved→
       published, drag between columns, status_history rows. (SPEC §4.2)

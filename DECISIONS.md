@@ -13,6 +13,9 @@
 - **Supabase env vars are server-side only** (`SUPABASE_URL`, not
   `NEXT_PUBLIC_*`) — exact names from SPEC §9. All auth and data access happen
   server-side; no browser Supabase client exists. (A3)
+- **Archived clients don't count toward the Solo plan limit** — archiving a
+  client frees the slot, which matches the natural expectation of "up to 5
+  clients". (A7)
 - **RLS tests assert the migration contract** (every schema table has RLS
   enabled + policies, detailed checks on `clients`) rather than spinning up a
   live Postgres, which unit tests can't assume. App server code connects as
