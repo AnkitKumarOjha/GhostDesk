@@ -43,6 +43,13 @@
   The "never use" answer stays raw text; `parseBannedPhrases()` derives the
   per-client banned list wherever it's merged (blacklist matching, extractor).
   Quiz is optional and never blocks client creation. (B3)
+- **Blacklist structural rules live in code, keyed in the DB** — detection
+  logic (regex/heuristics) can't be a DB row, so `ai_blacklist` stores
+  structural rule keys (kind=structural) acting as admin toggles, while
+  `lib/blacklist.ts` implements detection. Seeded via migration 0005 with a
+  unique phrase constraint for idempotent upserts. "leverage (verb)" is
+  matched in all uses (no POS tagging); parallel-triad and
+  one-line-per-sentence checks are documented approximations. (B4)
 - **RLS tests assert the migration contract** (every schema table has RLS
   enabled + policies, detailed checks on `clients`) rather than spinning up a
   live Postgres, which unit tests can't assume. App server code connects as

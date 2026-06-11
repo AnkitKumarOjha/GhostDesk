@@ -276,7 +276,8 @@ export const subscriptions = pgTable("subscriptions", {
 
 export const aiBlacklist = pgTable("ai_blacklist", {
   id: uuid("id").primaryKey().defaultRandom(),
-  phrase: text("phrase").notNull(),
+  // Unique so the seed migration (0005) can upsert idempotently.
+  phrase: text("phrase").notNull().unique(),
   kind: text("kind"),
   active: boolean("active").notNull().default(true),
 });
