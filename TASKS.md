@@ -32,7 +32,7 @@ SPEC.md is the source of truth · never violate CLAUDE.md guardrails.
       token routes use service role server-side only. Tests for one table.
 - [x] A7. Clients CRUD (all fields SPEC §4.1) with server-side plan gating —
       Solo blocked at client #6 — plus gating unit test.
-- [ ] A8. Posts + kanban per client: statuses idea→draft→in_review→approved→
+- [x] A8. Posts + kanban per client: statuses idea→draft→in_review→approved→
       published, drag between columns, status_history rows. (SPEC §4.2)
 - [ ] A9. Master calendar (month + week) across clients, color-coded,
       scheduled_for based. (SPEC §4.2)

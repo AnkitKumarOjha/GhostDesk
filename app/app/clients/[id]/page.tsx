@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { and, eq } from "drizzle-orm";
+import { and, desc, eq } from "drizzle-orm";
+import { KanbanBoard } from "@/components/posts/kanban-board";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -9,9 +10,11 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
 import { getDb } from "@/db";
-import { clients } from "@/db/schema";
+import { clients, posts } from "@/db/schema";
 import { requireWorkspace } from "@/lib/auth";
+import { createPostAction } from "@/app/app/posts/actions";
 import { deleteClientAction } from "../actions";
 
 export default async function ClientDetailPage({
@@ -31,7 +34,13 @@ export default async function ClientDetailPage({
   });
   if (!client) notFound();
 
+  const clientPostRows = await db.query.posts.findMany({
+    where: eq(posts.clientId, client.id),
+    orderBy: [desc(posts.updatedAt)],
+  });
+
   const deleteWithId = deleteClientAction.bind(null, client.id);
+  const createPostWithClient = createPostAction.bind(null, client.id);
 
   return (
     <div className="flex flex-col gap-6">
@@ -58,6 +67,39 @@ export default async function ClientDetailPage({
           their status to archived instead.
         </p>
       )}
+      {error === "invalid-brief" && (
+        <p className="text-sm text-destructive" role="alert">
+          The post idea can&apos;t be empty.
+        </p>
+      )}
+
+      <section className="flex flex-col gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="text-lg font-semibold">Pipeline</h2>
+          <form action={createPostWithClient} className="flex gap-2">
+            <Input
+              name="brief"
+              required
+              maxLength={2000}
+              placeholder="New post idea or brief…"
+              className="w-64"
+            />
+            <Button type="submit" variant="outline">
+              Add idea
+            </Button>
+          </form>
+        </div>
+        <KanbanBoard
+          posts={clientPostRows.map((post) => ({
+            id: post.id,
+            status: post.status,
+            brief: post.brief,
+            currentText: post.currentText,
+            scheduledFor: post.scheduledFor,
+            charCount: post.charCount,
+          }))}
+        />
+      </section>
 
       <Card>
         <CardHeader>
