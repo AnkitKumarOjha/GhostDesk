@@ -14,12 +14,15 @@ import { desc as descVersions } from "drizzle-orm";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { voiceSpecs } from "@/db/schema";
+import { VoiceCheckPanel } from "@/components/posts/voice-check-panel";
 import {
   chooseVariantAction,
   generateDraftAction,
+  rewriteSelectionAction,
   sendForApprovalAction,
   toggleLinkNudgesAction,
   updatePostContentAction,
+  voiceCheckAction,
 } from "../actions";
 
 export default async function PostPage({
@@ -33,10 +36,11 @@ export default async function PostPage({
     sent?: string;
     generated?: string;
     chosen?: string;
+    checked?: string;
   }>;
 }) {
   const { id } = await params;
-  const { saved, error, sent, generated, chosen } = await searchParams;
+  const { saved, error, sent, generated, chosen, checked } = await searchParams;
   const { workspace } = await requireWorkspace();
 
   const row = await getPostForWorkspace(id, workspace.id);
@@ -94,6 +98,8 @@ export default async function PostPage({
   const saveAction = updatePostContentAction.bind(null, post.id);
   const sendAction = sendForApprovalAction.bind(null, post.id);
   const generateAction = generateDraftAction.bind(null, post.id);
+  const checkAction = voiceCheckAction.bind(null, post.id);
+  const rewriteSelection = rewriteSelectionAction.bind(null, post.id);
   const toggleNudgesAction = activeLink
     ? toggleLinkNudgesAction.bind(null, post.id, activeLink.id)
     : null;
@@ -164,6 +170,11 @@ export default async function PostPage({
           {generated === "3"
             ? "Three variants generated — pick one below."
             : "Draft generated in this client's voice — review it below."}
+        </p>
+      )}
+      {checked && (
+        <p className="text-sm text-emerald-600" role="status">
+          Voice check complete — results below.
         </p>
       )}
 
@@ -345,12 +356,35 @@ export default async function PostPage({
           </p>
         )}
         {post.currentText && latestSpec && (
-          <p className="text-xs text-muted-foreground">
-            Generating replaces the editor text below (your unsaved edits stay
-            until you save).
-          </p>
+          <div className="flex flex-wrap items-center gap-3">
+            <form action={checkAction}>
+              <SubmitButton
+                variant="outline"
+                size="sm"
+                pendingLabel="Checking…"
+              >
+                Voice check current text
+              </SubmitButton>
+            </form>
+            <p className="text-xs text-muted-foreground">
+              Generating replaces the editor text below; voice check only
+              flags, it never edits.
+            </p>
+          </div>
         )}
       </section>
+
+      {post.aiCritique && (
+        <VoiceCheckPanel
+          title={
+            post.aiDraftText && post.currentText !== post.aiDraftText
+              ? "What the voice check fixed"
+              : "Voice check"
+          }
+          critique={post.aiCritique}
+          currentText={post.currentText}
+        />
+      )}
 
       {post.aiVariants && post.aiVariants.length > 0 && (
         <section className="flex flex-col gap-3 rounded-lg border p-4">
@@ -393,6 +427,7 @@ export default async function PostPage({
 
       <PostEditor
         action={saveAction}
+        rewriteSelectionAction={latestSpec ? rewriteSelection : undefined}
         initialText={post.currentText ?? ""}
         initialScheduledFor={post.scheduledFor ?? ""}
         clientName={client.name}

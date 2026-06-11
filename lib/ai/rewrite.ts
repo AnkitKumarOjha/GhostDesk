@@ -33,6 +33,32 @@ ${critique.rewrite_instructions}
 Rewrite the post applying every fix while keeping the message, structure, and anything that already sounds like the client. Output the post text only.`;
 }
 
+/** "Rewrite selection in voice" (SPEC §4.7): fragment in, fragment out. */
+export async function rewriteSelection(
+  opts: {
+    selection: string;
+    spec: VoiceSpec;
+    exemplars: string[];
+    workspaceId?: string | null;
+    clientId?: string;
+  },
+  deps?: AiDeps,
+): Promise<string> {
+  const result = await aiGenerateText(
+    {
+      pass: "draft",
+      system: buildDraftSystem(opts.spec, opts.exemplars),
+      prompt: `Rewrite ONLY this fragment of a post in the client's voice. Keep the meaning and roughly the same length. It is a fragment, not a full post — no greeting, no sign-off. Output the rewritten fragment only.\n\nFRAGMENT:\n${opts.selection}`,
+      temperature: 0.5,
+      maxOutputTokens: 1024,
+      workspaceId: opts.workspaceId,
+      eventMeta: { client_id: opts.clientId, step: "rewrite_selection" },
+    },
+    deps,
+  );
+  return cleanDraftOutput(result.text);
+}
+
 export interface RewriteResult {
   text: string;
   charCount: number;

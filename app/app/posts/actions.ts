@@ -12,7 +12,9 @@ import {
   statusHistory,
   voiceSpecs,
 } from "@/db/schema";
+import { critiquePost } from "@/lib/ai/critique";
 import { generateVariants, type GeneratedVariant } from "@/lib/ai/generate";
+import { rewriteSelection } from "@/lib/ai/rewrite";
 import { issueApprovalLink } from "@/lib/approval-tokens";
 import { requireWorkspace } from "@/lib/auth";
 import { loadBlacklistRules } from "@/lib/blacklist";
@@ -230,6 +232,96 @@ export async function chooseVariantAction(postId: string, index: number) {
   revalidatePath(`/app/posts/${postId}`);
   revalidatePath(`/app/clients/${row.post.clientId}`);
   redirect(`/app/posts/${postId}?chosen=1`);
+}
+
+/** Standalone Voice Check (SPEC §4.7): critique current_text, store flags. */
+export async function voiceCheckAction(postId: string) {
+  const { workspace } = await requireWorkspace();
+  const db = getDb();
+
+  const row = await getPostForWorkspace(postId, workspace.id);
+  if (!row) {
+    redirect("/app/clients?error=not-found");
+  }
+  const { post, client } = row;
+
+  if (!post.currentText?.trim()) {
+    redirect(`/app/posts/${postId}?error=no-text`);
+  }
+
+  const latestSpec = await db.query.voiceSpecs.findFirst({
+    where: eq(voiceSpecs.clientId, client.id),
+    orderBy: [desc(voiceSpecs.version)],
+  });
+  if (!latestSpec) {
+    redirect(`/app/posts/${postId}?error=no-spec`);
+  }
+
+  try {
+    const critique = await critiquePost({
+      draft: post.currentText,
+      spec: latestSpec.spec,
+      blacklistRules: await loadBlacklistRules(),
+      workspaceId: workspace.id,
+      clientId: client.id,
+    });
+    await db
+      .update(posts)
+      .set({ aiCritique: critique, updatedAt: new Date() })
+      .where(eq(posts.id, postId));
+  } catch (error) {
+    console.error("voice check failed:", error);
+    redirect(`/app/posts/${postId}?error=generate-failed`);
+  }
+
+  await logEvent("voice_check_run", {
+    workspaceId: workspace.id,
+    meta: { post_id: postId, client_id: client.id },
+  });
+
+  revalidatePath(`/app/posts/${postId}`);
+  redirect(`/app/posts/${postId}?checked=1`);
+}
+
+/** Called from the editor with the selected fragment; returns the rewrite. */
+export async function rewriteSelectionAction(
+  postId: string,
+  selection: string,
+): Promise<{ text?: string; error?: string }> {
+  const { workspace } = await requireWorkspace();
+
+  const row = await getPostForWorkspace(postId, workspace.id);
+  if (!row) return { error: "Post not found." };
+
+  const trimmed = selection?.trim() ?? "";
+  if (trimmed.length < 5 || trimmed.length > 2000) {
+    return { error: "Select between 5 and 2,000 characters to rewrite." };
+  }
+
+  const latestSpec = await getDb().query.voiceSpecs.findFirst({
+    where: eq(voiceSpecs.clientId, row.post.clientId),
+    orderBy: [desc(voiceSpecs.version)],
+  });
+  if (!latestSpec) {
+    return { error: "No voice spec yet — extract one in voice training." };
+  }
+
+  try {
+    const { exemplars } = await retrieveExemplars(row.post.clientId, trimmed, {
+      workspaceId: workspace.id,
+    });
+    const text = await rewriteSelection({
+      selection: trimmed,
+      spec: latestSpec.spec,
+      exemplars,
+      workspaceId: workspace.id,
+      clientId: row.post.clientId,
+    });
+    return { text };
+  } catch (error) {
+    console.error("rewrite selection failed:", error);
+    return { error: "Rewrite failed — check your AI provider key." };
+  }
 }
 
 export async function sendForApprovalAction(postId: string) {

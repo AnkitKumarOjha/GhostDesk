@@ -94,7 +94,7 @@ SPEC.md is the source of truth · never violate CLAUDE.md guardrails.
       voice_match_score, rewrite_instructions. (SPEC §6.2)
 - [x] B10. REWRITE pass; chain endpoint draft→critique→rewrite; 1-or-3 variants
       option (default 1); store ai_draft_text.
-- [ ] B11. Editor integration: "what the voice check fixed" collapsed panel,
+- [x] B11. Editor integration: "what the voice check fixed" collapsed panel,
       standalone Voice Check with inline flags, Rewrite-selection-in-voice.
 - [ ] B12. evals/: seeded fixture client, 5 briefs, asserts zero blacklist hits
       in finals, length ±20%, valid JSON from extractor/critique;
