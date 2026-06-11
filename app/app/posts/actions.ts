@@ -111,8 +111,10 @@ export async function sendForApprovalAction(postId: string) {
     redirect(`/app/posts/${postId}?error=no-text`);
   }
 
-  // Snapshot what was sent; resend revokes any previous active link.
-  const link = await issueApprovalLink(postId);
+  // Snapshot what was sent; resend revokes any previous active link. The
+  // per-link snapshot preserves each round's version for the client to
+  // compare against on re-review.
+  const link = await issueApprovalLink(postId, { sentText: post.currentText });
   await db
     .update(posts)
     .set({ sentText: post.currentText, updatedAt: new Date() })

@@ -81,7 +81,7 @@ export function evaluateLink(
  */
 export async function issueApprovalLink(
   postId: string,
-  opts: { now?: Date; expiryDays?: number } = {},
+  opts: { now?: Date; expiryDays?: number; sentText?: string | null } = {},
 ): Promise<ApprovalLinkRow> {
   const now = opts.now ?? new Date();
   const db = getDb();
@@ -100,6 +100,7 @@ export async function issueApprovalLink(
       token: generateApprovalToken(),
       status: "active",
       expiresAt: tokenExpiryDate(now, opts.expiryDays),
+      sentText: opts.sentText ?? null,
     })
     .returning();
 

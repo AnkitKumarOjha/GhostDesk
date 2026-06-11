@@ -3,11 +3,22 @@ import { createHash } from "node:crypto";
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
-import { eq } from "drizzle-orm";
+import { and, asc, eq, inArray, ne } from "drizzle-orm";
 import { ApprovalForm } from "@/components/approve/approval-form";
+import {
+  PreviousRounds,
+  type PreviousRound,
+} from "@/components/approve/previous-rounds";
 import { LinkedInPreview } from "@/components/posts/linkedin-preview";
 import { getDb } from "@/db";
-import { approvalLinks, approvals, clients, posts, workspaces } from "@/db/schema";
+import {
+  approvalLinks,
+  approvals,
+  clients,
+  postComments,
+  posts,
+  workspaces,
+} from "@/db/schema";
 import { isValidTokenFormat, verifyApprovalToken } from "@/lib/approval-tokens";
 import { hasStudioFeatures } from "@/lib/plan";
 import { splitIntoParagraphs } from "@/lib/post-text";
@@ -47,6 +58,71 @@ async function loadContext(postId: string) {
     .innerJoin(workspaces, eq(clients.workspaceId, workspaces.id))
     .where(eq(posts.id, postId));
   return row ?? null;
+}
+
+/**
+ * Earlier review rounds for this post (every link except the current one that
+ * carried a snapshot), most recent first, with the decision and any comments.
+ */
+async function loadPreviousRounds(
+  postId: string,
+  currentLinkId: string,
+): Promise<PreviousRound[]> {
+  const db = getDb();
+  const priorLinks = await db.query.approvalLinks.findMany({
+    where: and(
+      eq(approvalLinks.postId, postId),
+      ne(approvalLinks.id, currentLinkId),
+    ),
+    orderBy: [asc(approvalLinks.createdAt)],
+  });
+  const withText = priorLinks.filter((link) => link.sentText);
+  if (withText.length === 0) return [];
+
+  const linkIds = withText.map((link) => link.id);
+  const priorApprovals = await db.query.approvals.findMany({
+    where: inArray(approvals.approvalLinkId, linkIds),
+  });
+  const approvalByLink = new Map(
+    priorApprovals.map((approval) => [approval.approvalLinkId, approval]),
+  );
+  const approvalIds = priorApprovals.map((approval) => approval.id);
+  const notes =
+    approvalIds.length > 0
+      ? await db.query.postComments.findMany({
+          where: inArray(postComments.approvalId, approvalIds),
+        })
+      : [];
+  const notesByApproval = new Map<string, typeof notes>();
+  for (const note of notes) {
+    if (!note.approvalId) continue;
+    notesByApproval.set(note.approvalId, [
+      ...(notesByApproval.get(note.approvalId) ?? []),
+      note,
+    ]);
+  }
+
+  // Build oldest→newest with version labels, then reverse to newest-first.
+  const rounds: PreviousRound[] = withText.map((link, index) => {
+    const approval = approvalByLink.get(link.id) ?? null;
+    const roundNotes = approval
+      ? (notesByApproval.get(approval.id) ?? [])
+      : [];
+    return {
+      id: link.id,
+      versionLabel: `Version ${index + 1}`,
+      decidedAt: approval?.decidedAt ?? null,
+      decision: approval?.decision ?? null,
+      decidedName: approval?.decidedName ?? null,
+      comment: approval?.comment ?? null,
+      text: link.sentText ?? "",
+      paragraphNotes: roundNotes.map((note) => ({
+        paragraphIndex: note.paragraphIndex,
+        body: note.body,
+      })),
+    };
+  });
+  return rounds.reverse();
 }
 
 export default async function ApprovePage({
@@ -133,10 +209,11 @@ export default async function ApprovePage({
   if (!context) notFound();
   const { post, client, workspace } = context;
 
-  const text = post.sentText ?? post.currentText ?? "";
+  const text = verdict.link.sentText ?? post.sentText ?? post.currentText ?? "";
   const branded = hasStudioFeatures(workspace.plan, workspace.founding);
   const accentColor = branded ? workspace.accentColor : null;
   const boundAction = decideAction.bind(null, token);
+  const previousRounds = await loadPreviousRounds(post.id, verdict.link.id);
 
   return (
     <Shell>
@@ -180,6 +257,8 @@ export default async function ApprovePage({
         headline={client.roleHeadline}
         text={text}
       />
+
+      <PreviousRounds rounds={previousRounds} currentText={text} />
 
       <ApprovalForm
         action={boundAction}

@@ -20,6 +20,7 @@ function makeLink(overrides: Partial<ApprovalLinkRow> = {}): ApprovalLinkRow {
     status: "active",
     expiresAt: tokenExpiryDate(NOW),
     nudgesEnabled: true,
+    sentText: null,
     createdAt: NOW,
     ...overrides,
   };

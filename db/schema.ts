@@ -159,6 +159,9 @@ export const approvalLinks = pgTable("approval_links", {
   status: approvalLinkStatusEnum("status").notNull().default("active"),
   expiresAt: timestamp("expires_at", { withTimezone: true }),
   nudgesEnabled: boolean("nudges_enabled").notNull().default(true),
+  // Snapshot of the post text reviewed via THIS link, so each approval round
+  // keeps its own version for the client to compare against later.
+  sentText: text("sent_text"),
   createdAt: timestamp("created_at", { withTimezone: true })
     .notNull()
     .defaultNow(),
