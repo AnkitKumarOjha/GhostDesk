@@ -71,7 +71,7 @@ Integrity rules for this milestone (non-negotiable):
 
 ## D3 — Admin revenue panel (/admin, extend existing)
 
-- [ ] D3.1 Revenue overview: MRR (yearly plans normalized /12), ARR, active
+- [x] D3.1 Revenue overview: MRR (yearly plans normalized /12), ARR, active
       subs by plan, founding count vs limit, new subs this week, cancellations
       this month, failed payments needing attention. Note on page: "Dodo
       dashboard is the source of truth; this is directional."
@@ -79,7 +79,7 @@ Integrity rules for this milestone (non-negotiable):
       subscriptions + payment_events.
 - [ ] D3.3 Customers table: workspace, plan, status, started, next renewal,
       LTV-to-date; link to Dodo customer. Recent payment_events feed.
-- [ ] D3.4 Keep product metrics adjacent (activation rate, approved posts/wk,
+- [x] D3.4 Keep product metrics adjacent (activation rate, approved posts/wk,
       median time-to-approval) so money and usage read together.
 
 ## D4 — Notifications & completion feedback

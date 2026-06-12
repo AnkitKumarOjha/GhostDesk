@@ -16,12 +16,27 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { getDb } from "@/db";
-import { approvals, events, users, workspaces } from "@/db/schema";
+import {
+  approvals,
+  events,
+  paymentEvents,
+  subscriptions,
+  users,
+  workspaces,
+} from "@/db/schema";
 import {
   median,
   weeklyAverages,
   weeklyCounts,
 } from "@/lib/admin-metrics";
+import {
+  activeByPlan,
+  arrCents,
+  formatUsd,
+  mrrCents,
+  type SubLike,
+} from "@/lib/admin-revenue";
+import { foundingLimit } from "@/lib/founding";
 import { isActivated } from "@/lib/onboarding";
 import {
   requireAdmin,
@@ -115,6 +130,52 @@ export default async function AdminPage({
     8,
   );
 
+  // ── Revenue (directional; Dodo dashboard is the source of truth) ──────────
+  const subRows = await db
+    .select({
+      externalId: subscriptions.externalId,
+      plan: subscriptions.plan,
+      status: subscriptions.status,
+      customerId: subscriptions.customerId,
+      createdAt: subscriptions.createdAt,
+      currentPeriodEnd: subscriptions.currentPeriodEnd,
+      workspaceId: workspaces.id,
+      workspaceName: workspaces.name,
+      founding: workspaces.founding,
+    })
+    .from(subscriptions)
+    .innerJoin(workspaces, eq(subscriptions.workspaceId, workspaces.id))
+    .orderBy(desc(subscriptions.createdAt));
+
+  const subsForRevenue: SubLike[] = subRows.map((row) => ({
+    plan: row.plan,
+    founding: row.founding,
+    status: row.status,
+    createdAt: row.createdAt,
+  }));
+  const mrr = mrrCents(subsForRevenue);
+  const arr = arrCents(subsForRevenue);
+  const byPlan = activeByPlan(subsForRevenue);
+  const limit = foundingLimit();
+
+  const now = new Date();
+  const weekAgo = new Date(now.getTime() - 7 * 86_400_000);
+  const newSubsThisWeek = subRows.filter(
+    (row) => row.status === "active" && row.createdAt >= weekAgo,
+  ).length;
+
+  const monthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
+  const billingEventRows = await db.query.paymentEvents.findMany({
+    orderBy: [desc(paymentEvents.createdAt)],
+    limit: 200,
+  });
+  const cancellationsThisMonth = billingEventRows.filter(
+    (e) => e.type === "subscription.cancelled" && e.createdAt >= monthStart,
+  ).length;
+  const failedPayments = billingEventRows.filter(
+    (e) => e.type === "payment.failed" && e.createdAt >= weekAgo,
+  ).length;
+
   const weekLabel = (week: string) =>
     new Date(`${week}T00:00:00Z`).toLocaleDateString("en-US", {
       month: "short",
@@ -122,10 +183,56 @@ export default async function AdminPage({
       timeZone: "UTC",
     });
 
+  const revenueStat = (label: string, value: string, sub: string) => (
+    <Card>
+      <CardHeader className="pb-2">
+        <CardTitle className="text-sm font-medium text-muted-foreground">
+          {label}
+        </CardTitle>
+      </CardHeader>
+      <CardContent>
+        <p className="text-3xl font-semibold tabular-nums">{value}</p>
+        <p className="text-xs text-muted-foreground">{sub}</p>
+      </CardContent>
+    </Card>
+  );
+
   return (
     <main className="mx-auto flex w-full max-w-4xl flex-col gap-6 p-6">
       <h1 className="text-2xl font-semibold">Admin</h1>
 
+      <div className="flex items-center justify-between">
+        <h2 className="text-lg font-semibold">Revenue</h2>
+        <span className="text-xs text-muted-foreground">
+          Directional — the Dodo dashboard is the source of truth.
+        </span>
+      </div>
+      <section className="grid gap-3 sm:grid-cols-3">
+        {revenueStat("MRR", formatUsd(mrr), `ARR ${formatUsd(arr)}`)}
+        {revenueStat(
+          "Active subscriptions",
+          String(byPlan.solo + byPlan.studio + byPlan.founding),
+          `${byPlan.solo} solo · ${byPlan.studio} studio · ${byPlan.founding} founding`,
+        )}
+        {revenueStat(
+          "Founding",
+          `${byPlan.founding} / ${limit}`,
+          `${Math.max(0, limit - byPlan.founding)} spots left`,
+        )}
+        {revenueStat("New subs this week", String(newSubsThisWeek), "active, last 7 days")}
+        {revenueStat(
+          "Cancellations",
+          String(cancellationsThisMonth),
+          "this month",
+        )}
+        {revenueStat(
+          "Failed payments",
+          String(failedPayments),
+          failedPayments > 0 ? "needs attention · last 7 days" : "last 7 days",
+        )}
+      </section>
+
+      <h2 className="text-lg font-semibold">Product</h2>
       <section className="grid gap-3 sm:grid-cols-3">
         <Card>
           <CardHeader className="pb-2">
