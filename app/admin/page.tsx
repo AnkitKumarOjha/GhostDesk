@@ -33,6 +33,7 @@ import {
   activeByPlan,
   arrCents,
   formatUsd,
+  mrrByWeek,
   mrrCents,
   type SubLike,
 } from "@/lib/admin-revenue";
@@ -176,6 +177,9 @@ export default async function AdminPage({
     (e) => e.type === "payment.failed" && e.createdAt >= weekAgo,
   ).length;
 
+  const mrrTimeline = mrrByWeek(subsForRevenue, 8, now);
+  const maxTimelineMrr = Math.max(1, ...mrrTimeline.map((w) => w.mrrCents));
+
   const weekLabel = (week: string) =>
     new Date(`${week}T00:00:00Z`).toLocaleDateString("en-US", {
       month: "short",
@@ -230,6 +234,35 @@ export default async function AdminPage({
           String(failedPayments),
           failedPayments > 0 ? "needs attention · last 7 days" : "last 7 days",
         )}
+      </section>
+
+      <section className="rounded-lg border p-4">
+        <h3 className="mb-3 text-sm font-semibold">
+          MRR by week{" "}
+          <span className="font-normal text-muted-foreground">
+            (directional, by acquisition)
+          </span>
+        </h3>
+        <div className="flex flex-col gap-1.5">
+          {mrrTimeline.map((wk) => (
+            <div key={wk.week} className="flex items-center gap-3 text-xs">
+              <span className="w-12 shrink-0 text-muted-foreground">
+                {weekLabel(wk.week)}
+              </span>
+              <div className="h-3 flex-1 overflow-hidden rounded bg-muted">
+                <div
+                  className="h-full rounded bg-foreground/70"
+                  style={{
+                    width: `${Math.round((wk.mrrCents / maxTimelineMrr) * 100)}%`,
+                  }}
+                />
+              </div>
+              <span className="w-16 shrink-0 text-right tabular-nums">
+                {formatUsd(wk.mrrCents)}
+              </span>
+            </div>
+          ))}
+        </div>
       </section>
 
       <h2 className="text-lg font-semibold">Product</h2>

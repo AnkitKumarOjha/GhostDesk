@@ -75,7 +75,7 @@ Integrity rules for this milestone (non-negotiable):
       subs by plan, founding count vs limit, new subs this week, cancellations
       this month, failed payments needing attention. Note on page: "Dodo
       dashboard is the source of truth; this is directional."
-- [ ] D3.2 Revenue timeline chart (MRR by week since launch) from
+- [x] D3.2 Revenue timeline chart (MRR by week since launch) from
       subscriptions + payment_events.
 - [ ] D3.3 Customers table: workspace, plan, status, started, next renewal,
       LTV-to-date; link to Dodo customer. Recent payment_events feed.
