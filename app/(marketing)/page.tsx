@@ -6,6 +6,7 @@ import {
   type PlanCard,
 } from "@/components/marketing/pricing";
 import { HeroVisual } from "@/components/marketing/hero-visual";
+import { LandingAnalytics } from "@/components/marketing/landing-analytics";
 import { LeadForm } from "@/components/marketing/lead-form";
 import { Band, Eyebrow, SectionTitle } from "@/components/marketing/section";
 import { getFoundingStatus } from "@/lib/founding";
@@ -156,6 +157,8 @@ export default async function LandingPage() {
 
   return (
     <>
+      <LandingAnalytics />
+
       {/* HERO */}
       <section className="relative overflow-hidden">
         <div className="mx-auto grid w-full max-w-[1100px] gap-12 px-5 py-16 sm:py-24 lg:grid-cols-[1.05fr_0.95fr] lg:items-center">

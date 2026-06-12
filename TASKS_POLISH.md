@@ -45,7 +45,7 @@ Integrity rules for this milestone (non-negotiable):
 - [x] D1.7 SEO/meta: title/description, OG + Twitter cards with a generated
       OG image (post-card motif), favicon set, sitemap, robots. Verify the OG
       preview renders correctly when pasted into LinkedIn.
-- [ ] D1.8 Landing analytics events: landing_view, section_view(pricing),
+- [x] D1.8 Landing analytics events: landing_view, section_view(pricing),
       cta_click(location), checkout_start(plan), lead_created.
 
 ## D2 — Dodo Payments (through lib/billing)
