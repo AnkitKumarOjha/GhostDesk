@@ -9,6 +9,7 @@ import {
   approvalLinks,
   clients,
   editDiffs,
+  metrics,
   posts,
   statusHistory,
   voiceSpecs,
@@ -451,6 +452,70 @@ export async function markPublishedAction(postId: string) {
   revalidatePath("/app/queue");
   revalidatePath(`/app/clients/${row.post.clientId}`);
   redirect("/app/queue?published=1");
+}
+
+// SPEC §4.13: all seven metrics are optional non-negative ints.
+const METRIC_FIELDS = [
+  "impressions",
+  "reactions",
+  "comments",
+  "reposts",
+  "dms",
+  "leads",
+  "meetings",
+] as const;
+
+const metricValue = z
+  .union([z.literal(""), z.coerce.number().int().min(0).max(1_000_000_000)])
+  .transform((value) => (value === "" ? null : value));
+
+const metricsSchema = z.object(
+  Object.fromEntries(METRIC_FIELDS.map((field) => [field, metricValue])) as {
+    [K in (typeof METRIC_FIELDS)[number]]: typeof metricValue;
+  },
+);
+
+export async function saveMetricsAction(postId: string, formData: FormData) {
+  const { workspace } = await requireWorkspace();
+  const db = getDb();
+
+  const row = await getPostForWorkspace(postId, workspace.id);
+  if (!row) {
+    redirect("/app/clients?error=not-found");
+  }
+  if (row.post.status !== "published") {
+    redirect(`/app/posts/${postId}?error=not-published`);
+  }
+
+  const parsed = metricsSchema.safeParse(
+    Object.fromEntries(
+      METRIC_FIELDS.map((field) => [field, formData.get(field) ?? ""]),
+    ),
+  );
+  if (!parsed.success) {
+    redirect(`/app/posts/${postId}?error=invalid-metrics`);
+  }
+
+  // One metrics row per post: editable later (SPEC §4.13), entered_at refreshed.
+  const existing = await db.query.metrics.findFirst({
+    where: eq(metrics.postId, postId),
+  });
+  if (existing) {
+    await db
+      .update(metrics)
+      .set({ ...parsed.data, enteredAt: new Date() })
+      .where(eq(metrics.id, existing.id));
+  } else {
+    await db.insert(metrics).values({ ...parsed.data, postId });
+  }
+
+  await logEvent("metrics_entered", {
+    workspaceId: workspace.id,
+    meta: { post_id: postId, client_id: row.post.clientId },
+  });
+
+  revalidatePath(`/app/posts/${postId}`);
+  redirect(`/app/posts/${postId}?metrics=saved`);
 }
 
 export async function toggleLinkNudgesAction(postId: string, linkId: string) {

@@ -15,15 +15,27 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { voiceSpecs } from "@/db/schema";
 import { VoiceCheckPanel } from "@/components/posts/voice-check-panel";
+import { metrics } from "@/db/schema";
 import {
   chooseVariantAction,
   generateDraftAction,
   rewriteSelectionAction,
+  saveMetricsAction,
   sendForApprovalAction,
   toggleLinkNudgesAction,
   updatePostContentAction,
   voiceCheckAction,
 } from "../actions";
+
+const METRIC_INPUTS = [
+  { name: "impressions", label: "Impressions" },
+  { name: "reactions", label: "Reactions" },
+  { name: "comments", label: "Comments" },
+  { name: "reposts", label: "Reposts" },
+  { name: "dms", label: "DMs received" },
+  { name: "leads", label: "Leads / conversations" },
+  { name: "meetings", label: "Meetings booked" },
+] as const;
 
 export default async function PostPage({
   params,
@@ -37,10 +49,19 @@ export default async function PostPage({
     generated?: string;
     chosen?: string;
     checked?: string;
+    metrics?: string;
   }>;
 }) {
   const { id } = await params;
-  const { saved, error, sent, generated, chosen, checked } = await searchParams;
+  const {
+    saved,
+    error,
+    sent,
+    generated,
+    chosen,
+    checked,
+    metrics: metricsSaved,
+  } = await searchParams;
   const { workspace } = await requireWorkspace();
 
   const row = await getPostForWorkspace(id, workspace.id);
@@ -94,6 +115,12 @@ export default async function PostPage({
     orderBy: [descVersions(voiceSpecs.version)],
     columns: { version: true },
   });
+
+  const metricsRow =
+    post.status === "published"
+      ? await db.query.metrics.findFirst({ where: eq(metrics.postId, post.id) })
+      : undefined;
+  const metricsAction = saveMetricsAction.bind(null, post.id);
 
   const saveAction = updatePostContentAction.bind(null, post.id);
   const sendAction = sendForApprovalAction.bind(null, post.id);
@@ -176,6 +203,68 @@ export default async function PostPage({
         <p className="text-sm text-emerald-600" role="status">
           Voice check complete — results below.
         </p>
+      )}
+      {metricsSaved && (
+        <p className="text-sm text-emerald-600" role="status">
+          Metrics saved.
+        </p>
+      )}
+      {error === "invalid-metrics" && (
+        <p className="text-sm text-destructive" role="alert">
+          Metrics must be whole numbers (or left blank).
+        </p>
+      )}
+      {error === "not-published" && (
+        <p className="text-sm text-destructive" role="alert">
+          Metrics can only be entered on published posts.
+        </p>
+      )}
+
+      {post.status === "published" && (
+        <section className="flex flex-col gap-3 rounded-lg border p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-sm font-semibold">Performance metrics</h2>
+            {metricsRow && (
+              <span className="text-xs text-muted-foreground">
+                Last entered{" "}
+                {metricsRow.enteredAt.toLocaleString("en-US", {
+                  month: "short",
+                  day: "numeric",
+                  hour: "numeric",
+                  minute: "2-digit",
+                })}
+              </span>
+            )}
+          </div>
+          <form
+            action={metricsAction}
+            className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-7"
+          >
+            {METRIC_INPUTS.map((metric) => (
+              <div key={metric.name} className="flex flex-col gap-1">
+                <Label htmlFor={`metric-${metric.name}`} className="text-xs">
+                  {metric.label}
+                </Label>
+                <Input
+                  id={`metric-${metric.name}`}
+                  name={metric.name}
+                  type="number"
+                  min={0}
+                  defaultValue={metricsRow?.[metric.name] ?? ""}
+                />
+              </div>
+            ))}
+            <div className="col-span-2 flex items-end sm:col-span-4 lg:col-span-7">
+              <SubmitButton size="sm" pendingLabel="Saving…">
+                Save metrics
+              </SubmitButton>
+            </div>
+          </form>
+          <p className="text-xs text-muted-foreground">
+            All optional — fill in what you have from LinkedIn analytics. The
+            monthly report uses these numbers.
+          </p>
+        </section>
       )}
 
       <section className="flex flex-col gap-3 rounded-lg border p-4">
