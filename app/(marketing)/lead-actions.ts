@@ -1,5 +1,7 @@
 "use server";
 
+import { createHash } from "node:crypto";
+import { headers } from "next/headers";
 import { z } from "zod";
 import { getDb } from "@/db";
 import { leads } from "@/db/schema";
@@ -7,6 +9,7 @@ import { adminEmails } from "@/lib/admin";
 import { sendEmail } from "@/lib/email";
 import { renderEmail } from "@/lib/email-templates";
 import { logEvent } from "@/lib/events";
+import { rateLimit } from "@/lib/rate-limit";
 
 const leadSchema = z.object({
   name: z.string().trim().min(1, "Please add your name").max(200),
@@ -30,6 +33,19 @@ export async function submitLeadAction(
   _prev: LeadFormState,
   formData: FormData,
 ): Promise<LeadFormState> {
+  // Rate-limit this public form per IP to deter spam (D5.6).
+  const headerStore = await headers();
+  const ip =
+    headerStore.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
+  const ipKey = createHash("sha256").update(ip).digest("hex").slice(0, 16);
+  const limit = rateLimit(`lead:${ipKey}`, { limit: 5, windowMs: 60 * 60_000 });
+  if (!limit.allowed) {
+    return {
+      status: "error",
+      message: "Thanks — we already have your request. We'll be in touch.",
+    };
+  }
+
   const parsed = leadSchema.safeParse({
     name: formData.get("name"),
     email: formData.get("email"),

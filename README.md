@@ -77,12 +77,46 @@ Required — the app won't fully work without these:
 - [ ] `CRON_SECRET` — long random string; Vercel sends it to cron routes
 - [ ] `ADMIN_EMAILS` — comma-separated allowlist for `/admin`
 
+Billing (Dodo Payments — Milestone D). When all of these are set, checkout and
+webhooks run through Dodo; keep `DODO_MODE=test` until launch:
+
+- [ ] `DODO_API_KEY`, `DODO_WEBHOOK_SECRET`
+- [ ] `DODO_PRODUCT_SOLO`, `DODO_PRODUCT_STUDIO`, `DODO_PRODUCT_FOUNDING`
+- [ ] `DODO_MODE` (`test` | `live`)
+- [ ] `FOUNDING_LIMIT` — total founding seats (default 20)
+
+Point the Dodo webhook at `https://<your-app>/api/billing/webhook`.
+
 Optional:
 
 - [ ] `GROQ_API_KEY` (+ `AI_MODEL_FALLBACK`) — automatic fallback provider
 - [ ] `EMAIL_FROM` — verified sender; defaults to Resend's sandbox
 - [ ] `EMAIL_DAILY_CAP` — per-workspace daily email cap (default 100)
-- [ ] `PAYMENT_LINK_STUDIO` / `PAYMENT_LINK_SOLO` — manual billing links
+- [ ] `PAYMENT_LINK_STUDIO` / `PAYMENT_LINK_SOLO` — manual billing fallback links
+
+### Backups (runbook)
+
+Daily Postgres backup, gzipped and pruned after 14 days:
+
+```
+DATABASE_URL=… ./scripts/backup.sh          # or: npm run backup
+```
+
+Schedule it via cron/launchd (or a CI scheduled job). Restore into an **empty**
+database:
+
+```
+gunzip -c backups/ghostdesk-YYYYmmdd-HHMMSS.sql.gz | psql "$DATABASE_URL"
+```
+
+Supabase also keeps automatic backups on paid tiers; this script is a portable
+extra you control.
+
+### Error monitoring
+
+`instrumentation.ts` captures server errors centrally (`onRequestError`). To
+ship them to Sentry's free tier, install `@sentry/nextjs` and forward `err`
+from that hook using a `SENTRY_DSN` env var.
 
 ## Project docs
 

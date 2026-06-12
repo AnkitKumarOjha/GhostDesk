@@ -11,7 +11,8 @@
     "test": "vitest run",
     "eval": "vitest run --config evals/vitest.config.ts",
     "seed": "tsx scripts/seed.ts",
-    "smoke": "tsx scripts/smoke.ts"
+    "smoke": "tsx scripts/smoke.ts",
+    "backup": "bash scripts/backup.sh"
   },
   "dependencies": {
     "@ai-sdk/anthropic": "^3.0.82",

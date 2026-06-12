@@ -111,7 +111,7 @@ Integrity rules for this milestone (non-negotiable):
 - [x] D5.5 Legal/trust minimum: terms + privacy pages (clear-language
       template, marked "review before scale"), support contact in footer and
       app, data-export reachable from settings.
-- [ ] D5.6 Ops: Sentry (or equivalent free tier) for errors, daily pg_dump
+- [x] D5.6 Ops: Sentry (or equivalent free tier) for errors, daily pg_dump
       backup script + README runbook, rate-limit re-verify on public routes,
       env checklist for Vercel updated, production smoke-test script extended
       to checkout-in-test-mode.

@@ -103,6 +103,39 @@ const checks: Check[] = [
       return res.status === 404 ? null : `status ${res.status}`;
     },
   },
+  {
+    name: "checkout requires auth (redirects to login)",
+    run: async () => {
+      const res = await get("/checkout?plan=studio");
+      const location = res.headers.get("location") ?? "";
+      return res.status >= 300 && res.status < 400 && location.includes("login")
+        ? null
+        : `status ${res.status}, location ${location || "none"}`;
+    },
+  },
+  {
+    name: "invalid checkout plan redirects to pricing",
+    run: async () => {
+      const res = await get("/checkout?plan=bogus");
+      const location = res.headers.get("location") ?? "";
+      return res.status >= 300 &&
+        res.status < 400 &&
+        (location.includes("pricing") || location.endsWith("/"))
+        ? null
+        : `status ${res.status}, location ${location || "none"}`;
+    },
+  },
+  {
+    name: "analytics track endpoint accepts a known event",
+    run: async () => {
+      const res = await fetch(`${base}/api/track`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ name: "landing_view" }),
+      });
+      return res.status === 204 ? null : `status ${res.status}`;
+    },
+  },
 ];
 
 async function main() {
