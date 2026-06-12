@@ -74,6 +74,30 @@ export default async function AppLayout({
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6">
         {children}
       </main>
+      <footer className="border-t">
+        <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-4 text-xs text-muted-foreground">
+          <span>
+            Need a hand?{" "}
+            <a
+              className="underline"
+              href="mailto:support@ghostdesk.app"
+            >
+              support@ghostdesk.app
+            </a>
+          </span>
+          <span className="flex gap-3">
+            <Link href="/legal/terms" className="hover:text-foreground">
+              Terms
+            </Link>
+            <Link href="/legal/privacy" className="hover:text-foreground">
+              Privacy
+            </Link>
+            <Link href="/app/settings" className="hover:text-foreground">
+              Export data
+            </Link>
+          </span>
+        </div>
+      </footer>
       <AppToaster />
     </div>
   );

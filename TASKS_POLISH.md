@@ -108,7 +108,7 @@ Integrity rules for this milestone (non-negotiable):
       320px width and slow 3G; report A4 print re-verified after restyle.
 - [x] D5.4 Onboarding revisit: aha flow with new toasts/notifications still
       under 10 minutes; copy pass over every onboarding string.
-- [ ] D5.5 Legal/trust minimum: terms + privacy pages (clear-language
+- [x] D5.5 Legal/trust minimum: terms + privacy pages (clear-language
       template, marked "review before scale"), support contact in footer and
       app, data-export reachable from settings.
 - [ ] D5.6 Ops: Sentry (or equivalent free tier) for errors, daily pg_dump
