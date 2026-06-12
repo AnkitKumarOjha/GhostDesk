@@ -77,7 +77,7 @@ Integrity rules for this milestone (non-negotiable):
       dashboard is the source of truth; this is directional."
 - [x] D3.2 Revenue timeline chart (MRR by week since launch) from
       subscriptions + payment_events.
-- [ ] D3.3 Customers table: workspace, plan, status, started, next renewal,
+- [x] D3.3 Customers table: workspace, plan, status, started, next renewal,
       LTV-to-date; link to Dodo customer. Recent payment_events feed.
 - [x] D3.4 Keep product metrics adjacent (activation rate, approved posts/wk,
       median time-to-approval) so money and usage read together.

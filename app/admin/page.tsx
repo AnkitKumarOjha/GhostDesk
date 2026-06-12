@@ -180,6 +180,22 @@ export default async function AdminPage({
   const mrrTimeline = mrrByWeek(subsForRevenue, 8, now);
   const maxTimelineMrr = Math.max(1, ...mrrTimeline.map((w) => w.mrrCents));
 
+  // LTV-to-date per customer = sum of succeeded payment amounts (cents) from
+  // the recorded webhook payloads. Directional from recent events.
+  const ltvByCustomer = new Map<string, number>();
+  const workspaceNameById = new Map(
+    subRows.map((row) => [row.workspaceId, row.workspaceName]),
+  );
+  for (const evt of billingEventRows) {
+    if (evt.type !== "payment.succeeded") continue;
+    const data = (evt.payload as { data?: { customer?: { customer_id?: string }; total_amount?: number } })?.data;
+    const customerId = data?.customer?.customer_id;
+    const amount = typeof data?.total_amount === "number" ? data.total_amount : 0;
+    if (customerId) {
+      ltvByCustomer.set(customerId, (ltvByCustomer.get(customerId) ?? 0) + amount);
+    }
+  }
+
   const weekLabel = (week: string) =>
     new Date(`${week}T00:00:00Z`).toLocaleDateString("en-US", {
       month: "short",
@@ -263,6 +279,94 @@ export default async function AdminPage({
             </div>
           ))}
         </div>
+      </section>
+
+      <section className="flex flex-col gap-3">
+        <h3 className="text-sm font-semibold">Customers ({subRows.length})</h3>
+        {subRows.length === 0 ? (
+          <p className="text-sm text-muted-foreground">
+            No subscriptions yet. Test-mode checkouts will appear here.
+          </p>
+        ) : (
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Workspace</TableHead>
+                <TableHead>Plan</TableHead>
+                <TableHead>Status</TableHead>
+                <TableHead>Started</TableHead>
+                <TableHead>Next renewal</TableHead>
+                <TableHead className="text-right">LTV</TableHead>
+                <TableHead>Dodo customer</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {subRows.map((row) => (
+                <TableRow key={row.externalId ?? row.workspaceId}>
+                  <TableCell className="font-medium">
+                    {row.workspaceName}
+                  </TableCell>
+                  <TableCell>
+                    {row.founding ? "founding" : (row.plan ?? "—")}
+                  </TableCell>
+                  <TableCell>{row.status ?? "—"}</TableCell>
+                  <TableCell>
+                    {row.createdAt.toLocaleDateString("en-US", {
+                      month: "short",
+                      day: "numeric",
+                    })}
+                  </TableCell>
+                  <TableCell>
+                    {row.currentPeriodEnd
+                      ? row.currentPeriodEnd.toLocaleDateString("en-US", {
+                          month: "short",
+                          day: "numeric",
+                        })
+                      : "—"}
+                  </TableCell>
+                  <TableCell className="text-right tabular-nums">
+                    {row.customerId
+                      ? formatUsd(ltvByCustomer.get(row.customerId) ?? 0)
+                      : "—"}
+                  </TableCell>
+                  <TableCell className="font-mono text-xs text-muted-foreground">
+                    {row.customerId ?? "—"}
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        )}
+      </section>
+
+      <section className="flex flex-col gap-2">
+        <h3 className="text-sm font-semibold">Recent payment events</h3>
+        {billingEventRows.length === 0 ? (
+          <p className="text-sm text-muted-foreground">
+            No webhook events recorded yet.
+          </p>
+        ) : (
+          <ul className="flex flex-col gap-1 text-xs">
+            {billingEventRows.slice(0, 10).map((evt) => (
+              <li key={evt.id} className="flex items-center gap-2">
+                <Badge variant="outline">{evt.type}</Badge>
+                <span className="text-muted-foreground">
+                  {evt.workspaceId
+                    ? (workspaceNameById.get(evt.workspaceId) ?? "—")
+                    : "—"}
+                </span>
+                <span className="ml-auto text-muted-foreground">
+                  {evt.createdAt.toLocaleString("en-US", {
+                    month: "short",
+                    day: "numeric",
+                    hour: "numeric",
+                    minute: "2-digit",
+                  })}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
       </section>
 
       <h2 className="text-lg font-semibold">Product</h2>
