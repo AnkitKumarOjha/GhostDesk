@@ -12,7 +12,7 @@ import {
 } from "@/lib/ai/provider";
 import { DEFAULT_BLACKLIST_RULES, matchBlacklist } from "@/lib/blacklist";
 import { voiceSpecSchema } from "@/lib/voice-spec";
-import { loadEnv } from "./env";
+import { loadEnv } from "@/lib/load-env";
 import {
   FIXTURE_BRIEFS,
   FIXTURE_POSTS,

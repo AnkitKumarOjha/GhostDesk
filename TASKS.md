@@ -132,7 +132,7 @@ SPEC.md is the source of truth · never violate CLAUDE.md guardrails.
       median time-to-approval, edits-per-draft trend. (SPEC §4.16)
 - [x] C9. Settings per SPEC §4.17 incl. JSON export of own workspace + delete
       account; per-client nudge toggle lives here too.
-- [ ] C10. Seed script: demo workspace with 2 clients, posts in every status,
+- [x] C10. Seed script: demo workspace with 2 clients, posts in every status,
       a decided approval, metrics, one report month.
 - [ ] C11. Pass over error/empty/loading states everywhere; a11y check on the
       approval page (labels, focus order, contrast).
