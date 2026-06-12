@@ -280,6 +280,12 @@ export const subscriptions = pgTable("subscriptions", {
   externalId: text("external_id"),
   status: text("status"),
   currentPeriodEnd: timestamp("current_period_end", { withTimezone: true }),
+  // Added in migration 0009 for the admin revenue panel (D3).
+  plan: text("plan"),
+  customerId: text("customer_id"),
+  createdAt: timestamp("created_at", { withTimezone: true })
+    .notNull()
+    .defaultNow(),
 });
 
 export const aiBlacklist = pgTable("ai_blacklist", {
@@ -291,6 +297,21 @@ export const aiBlacklist = pgTable("ai_blacklist", {
 });
 
 // Milestone D — new tables (not in SPEC §7; added via migrations).
+
+// Raw billing webhook payloads (D2.3): idempotency by event id + audit trail.
+// Server-only; never read by PostgREST.
+export const paymentEvents = pgTable("payment_events", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  // Provider event id (Standard Webhooks webhook-id) — unique for idempotency.
+  eventId: text("event_id").notNull().unique(),
+  provider: text("provider").notNull().default("dodo"),
+  type: text("type").notNull(),
+  workspaceId: uuid("workspace_id").references(() => workspaces.id),
+  payload: jsonb("payload").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+});
 
 // Voice-demo leads from the landing page (D1.5). Feeds the founder's manual
 // demo motion; no workspace relation since these are pre-signup prospects.

@@ -69,6 +69,8 @@ export function subscriptionValuesFromEvent(event: BillingEvent): {
   externalId: string;
   status: string;
   currentPeriodEnd: Date | null;
+  plan: Plan | null;
+  customerId: string | null;
 } {
   return {
     workspaceId: event.workspaceId,
@@ -76,6 +78,8 @@ export function subscriptionValuesFromEvent(event: BillingEvent): {
     externalId: event.externalId,
     status: event.type === "subscription_canceled" ? "canceled" : event.status,
     currentPeriodEnd: event.currentPeriodEnd,
+    plan: event.plan ?? null,
+    customerId: event.customerId ?? null,
   };
 }
 

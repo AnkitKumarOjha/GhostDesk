@@ -24,8 +24,8 @@ const rlsSql = readFileSync(
   "utf8",
 ).toLowerCase();
 
-// Tables with no workspace relation, accessed server-side only.
-const SERVER_ONLY_TABLES = new Set(["leads"]);
+// Tables accessed server-side only (no PostgREST policy needed).
+const SERVER_ONLY_TABLES = new Set(["leads", "payment_events"]);
 
 const tableNames = Object.values(schema)
   .filter((value) => is(value, PgTable))

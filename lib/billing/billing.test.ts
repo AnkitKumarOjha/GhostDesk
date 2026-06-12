@@ -24,6 +24,8 @@ describe("subscriptionValuesFromEvent", () => {
       externalId: "manual:ws-1",
       status: "active",
       currentPeriodEnd: null,
+      plan: "studio",
+      customerId: null,
     });
   });
 
@@ -33,9 +35,11 @@ describe("subscriptionValuesFromEvent", () => {
       type: "subscription_canceled",
       externalId: "sub_123",
       status: "active",
+      customerId: "cus_9",
     });
     expect(values.status).toBe("canceled");
     expect(values.provider).toBe("dodo");
+    expect(values.customerId).toBe("cus_9");
   });
 });
 

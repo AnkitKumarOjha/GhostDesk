@@ -57,7 +57,7 @@ Integrity rules for this milestone (non-negotiable):
 - [x] D2.2 Checkout: pricing cards → Dodo checkout (Solo monthly, Studio
       monthly, Founding yearly) with workspace id in metadata; success/cancel
       routes; success page triggers a welcome state, not just a redirect.
-- [ ] D2.3 Webhooks: signature-verified handler; idempotency by event id; map
+- [x] D2.3 Webhooks: signature-verified handler; idempotency by event id; map
       subscription lifecycle (created/active, renewed, payment failed,
       cancelled/expired) → subscriptions table + workspace.plan/founding;
       raw payloads into new payment_events table (migration). Unit tests with
