@@ -11,6 +11,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { requireWorkspace } from "@/lib/auth";
+import { getBillingProvider } from "@/lib/billing";
 import { hasStudioFeatures } from "@/lib/plan";
 import { saveBrandingAction } from "./actions";
 
@@ -20,8 +21,15 @@ export default async function SettingsPage({
   searchParams: Promise<{ saved?: string; error?: string }>;
 }) {
   const { saved, error } = await searchParams;
-  const { workspace } = await requireWorkspace();
+  const { user, workspace } = await requireWorkspace();
   const studio = hasStudioFeatures(workspace.plan, workspace.founding);
+  const upgradeUrl = studio
+    ? null
+    : getBillingProvider().checkoutUrl({
+        workspaceId: workspace.id,
+        plan: "studio",
+        email: user.email ?? null,
+      });
 
   return (
     <div className="flex flex-col gap-6">
@@ -52,6 +60,43 @@ export default async function SettingsPage({
           {decodeURIComponent(error)}
         </p>
       )}
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Billing</CardTitle>
+          <CardDescription>
+            {workspace.founding
+              ? "Founding account — Studio features, price locked."
+              : `You're on the ${workspace.plan} plan.`}
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="flex flex-col gap-2 text-sm">
+          {studio ? (
+            <p className="text-muted-foreground">
+              Studio: unlimited clients, white-label approval pages and
+              reports.
+            </p>
+          ) : upgradeUrl ? (
+            <p>
+              Solo includes up to 5 clients.{" "}
+              <a
+                href={upgradeUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="underline"
+              >
+                Upgrade to Studio
+              </a>{" "}
+              — after paying, your plan is activated within a day (manual for
+              now).
+            </p>
+          ) : (
+            <p className="text-muted-foreground">
+              Solo includes up to 5 clients. Contact us to upgrade to Studio.
+            </p>
+          )}
+        </CardContent>
+      </Card>
 
       <Card>
         <CardHeader>
