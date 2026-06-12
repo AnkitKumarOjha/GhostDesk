@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { and, desc, eq } from "drizzle-orm";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { StagedSubmitButton } from "@/components/staged-submit-button";
 import { SubmitButton } from "@/components/submit-button";
 import {
   Card,
@@ -113,12 +114,16 @@ export default async function VoiceTrainingPage({
         </CardHeader>
         <CardContent className="flex flex-wrap items-center gap-3">
           <form action={extractAction}>
-            <SubmitButton
-              pendingLabel="Extracting… (can take ~30s)"
+            <StagedSubmitButton
+              stages={[
+                "Reading the posts…",
+                "Finding hooks & rhythm…",
+                "Building the voice spec…",
+              ]}
               disabled={voicePosts.length === 0}
             >
               {latestSpec ? "Re-extract voice spec" : "Extract voice spec"}
-            </SubmitButton>
+            </StagedSubmitButton>
           </form>
           {latestSpec && (
             <>

@@ -4,6 +4,7 @@ import { and, desc, eq } from "drizzle-orm";
 import { CopyTextButton } from "@/components/copy-text-button";
 import { PostEditor } from "@/components/posts/post-editor";
 import { Badge } from "@/components/ui/badge";
+import { StagedSubmitButton } from "@/components/staged-submit-button";
 import { SubmitButton } from "@/components/submit-button";
 import { getDb } from "@/db";
 import { approvalLinks, approvals, nudges, postComments } from "@/db/schema";
@@ -431,9 +432,17 @@ export default async function PostPage({
                 className="w-44"
               />
             </div>
-            <SubmitButton size="sm" pendingLabel="Generating… (~30–60s)">
+            <StagedSubmitButton
+              size="sm"
+              stages={[
+                "Retrieving similar posts…",
+                "Drafting in their voice…",
+                "Running the voice check…",
+                "Polishing…",
+              ]}
+            >
               {post.aiDraftText ? "Regenerate draft" : "Generate draft"}
-            </SubmitButton>
+            </StagedSubmitButton>
           </form>
         ) : (
           <p className="text-sm text-muted-foreground">

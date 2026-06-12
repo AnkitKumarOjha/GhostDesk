@@ -94,7 +94,7 @@ Integrity rules for this milestone (non-negotiable):
       layout for approval request, nudges, decision notice, morning publish
       reminder, welcome-after-checkout, lead notification. Plain-text
       fallbacks. Send welcome email on first subscription webhook.
-- [ ] D4.4 Async job feedback: voice extraction and 3-pass generation show
+- [x] D4.4 Async job feedback: voice extraction and 3-pass generation show
       progress states ("Reading 12 posts… building voice spec…") instead of
       spinners; failure states offer retry.
 
