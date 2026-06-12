@@ -84,6 +84,11 @@
   numeric sentence stats are excluded from one-click acceptance (those belong
   in the full spec editor). Dismissing clears proposals without a new
   version. (B14)
+- **Public token routes have no loading.tsx** — a streaming boundary makes
+  Next send the 200 status before `notFound()` can run, so unknown/revoked
+  tokens returned 200 with not-found UI. Removing the skeletons restores real
+  404s on /approve/[token] and /report/[token] (verified by the smoke test).
+  Found in C13; the approve skeleton had shipped earlier. (C13)
 - **RLS tests assert the migration contract** (every schema table has RLS
   enabled + policies, detailed checks on `clients`) rather than spinning up a
   live Postgres, which unit tests can't assume. App server code connects as

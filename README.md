@@ -29,6 +29,9 @@ npm run dev            # http://localhost:3000
 | `npm run lint` | ESLint |
 | `npm run typecheck` | TypeScript, no emit |
 | `npm run test` | Vitest unit tests |
+| `npm run eval` | Real-API pipeline evals (run before changing prompts) |
+| `npm run seed` | Seed a demo workspace (`-- you@email.com` targets yours) |
+| `npm run smoke -- <url>` | Production smoke test against a deploy |
 
 ## Deploying (Vercel + Supabase, free tiers)
 
@@ -57,6 +60,29 @@ npm run dev            # http://localhost:3000
      publish reminders). Cron schedules run in UTC.
 5. Deploy. Sign in with your email, and the first login creates your
    workspace automatically.
+6. **Smoke test** — `npm run smoke -- https://<your-app>` verifies routing,
+   auth gating, token 404s, and cron protection against the live deploy.
+
+### Production env checklist
+
+Required — the app won't fully work without these:
+
+- [ ] `DATABASE_URL` — Supabase pooled connection string (port 6543)
+- [ ] `SUPABASE_URL` / `SUPABASE_ANON_KEY` / `SUPABASE_SERVICE_ROLE_KEY`
+- [ ] `GEMINI_API_KEY` — default AI provider (or set `AI_PROVIDER=groq` + key)
+- [ ] `AI_PROVIDER`, `AI_MODEL_DRAFT`, `AI_MODEL_CRITIQUE`, `AI_MODEL_EXTRACT`
+- [ ] `EMBEDDINGS_PROVIDER`, `EMBEDDINGS_MODEL`
+- [ ] `RESEND_API_KEY` — transactional email
+- [ ] `APP_URL` — canonical https URL of the deploy (used in emails/links)
+- [ ] `CRON_SECRET` — long random string; Vercel sends it to cron routes
+- [ ] `ADMIN_EMAILS` — comma-separated allowlist for `/admin`
+
+Optional:
+
+- [ ] `GROQ_API_KEY` (+ `AI_MODEL_FALLBACK`) — automatic fallback provider
+- [ ] `EMAIL_FROM` — verified sender; defaults to Resend's sandbox
+- [ ] `EMAIL_DAILY_CAP` — per-workspace daily email cap (default 100)
+- [ ] `PAYMENT_LINK_STUDIO` / `PAYMENT_LINK_SOLO` — manual billing links
 
 ## Project docs
 

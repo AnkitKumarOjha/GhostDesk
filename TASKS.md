@@ -138,7 +138,7 @@ SPEC.md is the source of truth · never violate CLAUDE.md guardrails.
       approval page (labels, focus order, contrast).
 - [x] C12. Security pass: zod on all inputs, rate limits verified, per-workspace
       daily email cap, no token in any log line. (SPEC §8)
-- [ ] C13. Deploy hardening: crons live in vercel.json, env checklist in README,
+- [x] C13. Deploy hardening: crons live in vercel.json, env checklist in README,
       production smoke-test script.
 
 - [ ] HUMAN GATE C — STOP. Human verifies: 1) fresh account reaches the aha in
