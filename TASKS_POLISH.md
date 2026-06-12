@@ -42,7 +42,7 @@ Integrity rules for this milestone (non-negotiable):
       with a hardcoded demo post in read-only demo mode (banner: "This is a
       live demo — decisions aren't saved"). Linked from landing: "Tap through
       a real approval page".
-- [ ] D1.7 SEO/meta: title/description, OG + Twitter cards with a generated
+- [x] D1.7 SEO/meta: title/description, OG + Twitter cards with a generated
       OG image (post-card motif), favicon set, sitemap, robots. Verify the OG
       preview renders correctly when pasted into LinkedIn.
 - [ ] D1.8 Landing analytics events: landing_view, section_view(pricing),

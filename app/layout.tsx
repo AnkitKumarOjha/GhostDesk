@@ -26,10 +26,17 @@ const fraunces = Fraunces({
   axes: ["opsz", "SOFT", "WONK"],
 });
 
+const appUrl = process.env.APP_URL ?? "http://localhost:3000";
+
 export const metadata: Metadata = {
-  title: "GhostDesk",
+  metadataBase: new URL(appUrl),
+  title: {
+    default: "GhostDesk — the back office for LinkedIn ghostwriters",
+    template: "%s · GhostDesk",
+  },
   description:
-    "The back office for LinkedIn ghostwriters: voice profiles, AI-assisted drafts, no-login client approvals, and white-label reports.",
+    "Voice profiles trained on each client, no-login approval links they tap on their phone, and white-label reports. We never touch your LinkedIn account.",
+  applicationName: "GhostDesk",
 };
 
 export default function RootLayout({

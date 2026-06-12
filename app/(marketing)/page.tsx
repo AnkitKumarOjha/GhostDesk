@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import {
   FaqItem,
@@ -12,6 +13,29 @@ import { getFoundingStatus } from "@/lib/founding";
 // ISR: prerender for fast LCP, refresh the founding count every 60s (D2.4
 // formalizes the cache). The count is always DB-derived, never hardcoded.
 export const revalidate = 60;
+
+const HERO_TITLE =
+  "Stop chasing approvals. Start sounding exactly like your clients.";
+const HERO_SUB =
+  "The back office for LinkedIn ghostwriters — a voice engine trained on each client, no-login approval links, and white-label reports. We never touch your LinkedIn account.";
+
+export const metadata: Metadata = {
+  title: HERO_TITLE,
+  description: HERO_SUB,
+  alternates: { canonical: "/" },
+  openGraph: {
+    type: "website",
+    url: "/",
+    siteName: "GhostDesk",
+    title: HERO_TITLE,
+    description: HERO_SUB,
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: HERO_TITLE,
+    description: HERO_SUB,
+  },
+};
 
 const HOW_IT_WORKS = [
   {
