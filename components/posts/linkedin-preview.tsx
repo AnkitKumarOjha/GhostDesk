@@ -36,7 +36,7 @@ export function LinkedInPreview({
 
   return (
     <div className={cn("flex flex-col gap-2", className)}>
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <div
           className="flex rounded-md border text-sm"
           role="group"

@@ -104,7 +104,7 @@ Integrity rules for this milestone (non-negotiable):
       card/button/input variants, visible focus states everywhere.
 - [x] D5.2 Skeleton loaders on dashboard/kanban/calendar; optimistic kanban
       drag; empty states with a next-action button on every screen.
-- [ ] D5.3 Error boundaries + friendly 404/500; client approval page tested at
+- [x] D5.3 Error boundaries + friendly 404/500; client approval page tested at
       320px width and slow 3G; report A4 print re-verified after restyle.
 - [ ] D5.4 Onboarding revisit: aha flow with new toasts/notifications still
       under 10 minutes; copy pass over every onboarding string.
