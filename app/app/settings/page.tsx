@@ -10,11 +10,11 @@ import {
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { asc, eq } from "drizzle-orm";
+import { and, asc, desc as descSubs, eq, isNotNull } from "drizzle-orm";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { getDb } from "@/db";
-import { clients } from "@/db/schema";
+import { clients, subscriptions } from "@/db/schema";
 import { getAiConfig } from "@/lib/ai";
 import { requireWorkspace } from "@/lib/auth";
 import { hasStudioFeatures } from "@/lib/plan";
@@ -35,6 +35,8 @@ export default async function SettingsPage({
     cancelled: "Checkout cancelled — no charge was made.",
     manual: "Online checkout isn't set up yet. Email us to upgrade.",
     error: "Couldn't start checkout. Please try again in a moment.",
+    "portal-unavailable":
+      "Couldn't open the billing portal — email support@ghostdesk.app to change or cancel.",
   };
   const { user, workspace } = await requireWorkspace();
   const studio = hasStudioFeatures(workspace.plan, workspace.founding);
@@ -44,9 +46,17 @@ export default async function SettingsPage({
     orderBy: [asc(clients.name)],
     columns: { id: true, name: true, status: true, nudgesEnabled: true },
   });
-  // Upgrade routes through the pricing section; D2.2 wires checkout buttons
-  // there and in this card so a session is created on click, not page load.
-  const upgradeUrl = studio ? null : "/#pricing";
+  // Authed users go straight to checkout (workspace id rides in metadata).
+  const upgradeUrl = studio ? null : "/checkout?plan=studio";
+  // Active paid subscription → offer the self-service portal (D2.5).
+  const subscription = await getDb().query.subscriptions.findFirst({
+    where: and(
+      eq(subscriptions.workspaceId, workspace.id),
+      isNotNull(subscriptions.customerId),
+    ),
+    orderBy: [descSubs(subscriptions.createdAt)],
+  });
+  const hasPortal = Boolean(subscription?.customerId);
 
   return (
     <div className="flex flex-col gap-6">
@@ -157,6 +167,22 @@ export default async function SettingsPage({
               Solo includes up to 5 clients. Contact us to upgrade to Studio.
             </p>
           )}
+
+          <div className="mt-2 flex flex-wrap items-center gap-3">
+            {hasPortal && (
+              <Button asChild variant="outline" size="sm">
+                <a href="/billing/portal">Manage billing</a>
+              </Button>
+            )}
+            <span className="text-xs text-muted-foreground">
+              Cancel or change anytime
+              {hasPortal ? " from the portal" : ""}, or email{" "}
+              <a className="underline" href="mailto:support@ghostdesk.app">
+                support@ghostdesk.app
+              </a>
+              . Plan changes apply on the next billing event.
+            </span>
+          </div>
         </CardContent>
       </Card>
 

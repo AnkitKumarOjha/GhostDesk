@@ -65,7 +65,7 @@ Integrity rules for this milestone (non-negotiable):
 - [x] D2.4 Founding spots: FOUNDING_LIMIT=20 env; counter on landing =
       limit minus active founding subs (cached 60s). At limit, founding card
       flips to "Founding round closed — join Studio" automatically.
-- [ ] D2.5 Manage billing: settings link to Dodo customer portal if available,
+- [x] D2.5 Manage billing: settings link to Dodo customer portal if available,
       else cancel/change instructions + mailto. Plan changes reflected on next
       webhook. Keep the v1 manual admin toggle as fallback, same interface.
 
