@@ -117,7 +117,7 @@ SPEC.md is the source of truth · never violate CLAUDE.md guardrails.
 ## MILESTONE C — Money, proof, polish
 
 - [x] C1. Metrics form per published post (all fields SPEC §4.13), editable.
-- [ ] C2. Monthly report compiler per SPEC §4.14: totals, per-post table, best
+- [x] C2. Monthly report compiler per SPEC §4.14: totals, per-post table, best
       post as LinkedIn card, pipeline-first section, editable LLM narrative.
 - [ ] C3. Branding: logo upload (Supabase storage) + accent color; applied to
       approval pages + reports; Studio-gated server-side.

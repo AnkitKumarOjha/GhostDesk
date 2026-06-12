@@ -55,6 +55,9 @@ export default async function ClientDetailPage({
             <Link href={`/app/clients/${client.id}/voice`}>Voice training</Link>
           </Button>
           <Button asChild variant="outline">
+            <Link href={`/app/clients/${client.id}/reports`}>Reports</Link>
+          </Button>
+          <Button asChild variant="outline">
             <Link href={`/app/clients/${client.id}/edit`}>Edit</Link>
           </Button>
           <form action={deleteWithId}>
