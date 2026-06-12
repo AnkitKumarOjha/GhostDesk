@@ -119,7 +119,7 @@ SPEC.md is the source of truth · never violate CLAUDE.md guardrails.
 - [x] C1. Metrics form per published post (all fields SPEC §4.13), editable.
 - [x] C2. Monthly report compiler per SPEC §4.14: totals, per-post table, best
       post as LinkedIn card, pipeline-first section, editable LLM narrative.
-- [ ] C3. Branding: logo upload (Supabase storage) + accent color; applied to
+- [x] C3. Branding: logo upload (Supabase storage) + accent color; applied to
       approval pages + reports; Studio-gated server-side.
 - [ ] C4. Print-styled A4 report route + tokenized read-only share link.
 - [ ] C5. lib/billing abstraction + v1 manual mode (payment link + admin plan

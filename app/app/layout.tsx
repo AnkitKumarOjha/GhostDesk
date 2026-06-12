@@ -10,6 +10,7 @@ const navItems = [
   { href: "/app/clients", label: "Clients" },
   { href: "/app/calendar", label: "Calendar" },
   { href: "/app/queue", label: "Queue" },
+  { href: "/app/settings", label: "Settings" },
 ];
 
 export default async function AppLayout({

@@ -1,6 +1,8 @@
+/* eslint-disable @next/next/no-img-element */
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { and, eq } from "drizzle-orm";
+import { hasStudioFeatures } from "@/lib/plan";
 import { LinkedInPreview } from "@/components/posts/linkedin-preview";
 import { Button } from "@/components/ui/button";
 import { SubmitButton } from "@/components/submit-button";
@@ -79,8 +81,28 @@ export default async function ClientReportPage({
     { label: "Reposts", value: summary.totals.reposts },
   ];
 
+  const branded = hasStudioFeatures(workspace.plan, workspace.founding);
+
   return (
     <div className="flex flex-col gap-6">
+      {branded && (workspace.logoUrl || workspace.accentColor) && (
+        <div
+          className="flex items-center gap-3 rounded-lg border-2 p-3"
+          style={{ borderColor: workspace.accentColor ?? undefined }}
+        >
+          {workspace.logoUrl && (
+            <img
+              src={workspace.logoUrl}
+              alt={`${workspace.name} logo`}
+              className="h-10 w-10 rounded object-contain"
+            />
+          )}
+          <p className="font-semibold">{workspace.name}</p>
+          <span className="ml-auto text-xs text-muted-foreground">
+            White-label preview — this header appears on the shared report.
+          </span>
+        </div>
+      )}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-semibold">
