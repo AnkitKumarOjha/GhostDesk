@@ -31,7 +31,7 @@ Integrity rules for this milestone (non-negotiable):
       PRICING (3 cards + money-back badge + FAQ) →
       FINAL CTA → footer (legal, contact, made-by line).
 - [x] D1.3 Apply the DESIGN BRIEF below. No generic SaaS template look.
-- [ ] D1.4 Hero visual: real product composition — client approval page in a
+- [x] D1.4 Hero visual: real product composition — client approval page in a
       phone frame, dashboard screenshot behind it. Build a small screenshot
       staging route with the seed data to capture clean images; no lorem.
 - [ ] D1.5 Voice-demo lead form ("Get a post written in your voice"): name,

@@ -4,6 +4,7 @@ import {
   PricingCard,
   type PlanCard,
 } from "@/components/marketing/pricing";
+import { HeroVisual } from "@/components/marketing/hero-visual";
 import { Band, Eyebrow, SectionTitle } from "@/components/marketing/section";
 import { getFoundingStatus } from "@/lib/founding";
 
@@ -164,8 +165,8 @@ export default async function LandingPage() {
             </p>
           </div>
 
-          {/* Hero visual placeholder — D1.4 builds the phone-frame composition. */}
-          <div className="hidden lg:block" aria-hidden />
+          {/* Real product composition: approval phone + dashboard (D1.4). */}
+          <HeroVisual />
         </div>
       </section>
 
