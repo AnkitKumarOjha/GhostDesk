@@ -128,3 +128,10 @@
     @apply font-sans;
   }
 }
+/* A4 print layout for the shared report route (SPEC §4.14). */
+@media print {
+  @page {
+    size: A4;
+    margin: 14mm;
+  }
+}

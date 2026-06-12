@@ -121,7 +121,7 @@ SPEC.md is the source of truth · never violate CLAUDE.md guardrails.
       post as LinkedIn card, pipeline-first section, editable LLM narrative.
 - [x] C3. Branding: logo upload (Supabase storage) + accent color; applied to
       approval pages + reports; Studio-gated server-side.
-- [ ] C4. Print-styled A4 report route + tokenized read-only share link.
+- [x] C4. Print-styled A4 report route + tokenized read-only share link.
 - [ ] C5. lib/billing abstraction + v1 manual mode (payment link + admin plan
       toggle) + webhook→subscriptions stub behind same interface. (SPEC §3)
 - [ ] C6. Founding flag handling; gating tests end-to-end (client limit,

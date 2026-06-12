@@ -10,6 +10,7 @@ import {
   draftReportNarrative,
   fallbackNarrative,
 } from "@/lib/ai/report-narrative";
+import { generateApprovalToken } from "@/lib/approval-tokens";
 import { requireWorkspace } from "@/lib/auth";
 import { logEvent } from "@/lib/events";
 import { formatMonth, monthKey, summarizeMonth } from "@/lib/reports";
@@ -80,6 +81,64 @@ export async function generateNarrativeAction(clientId: string, month: string) {
 
   revalidatePath(`/app/clients/${clientId}/reports`);
   redirect(`${reportPath(clientId, month)}&generated=1`);
+}
+
+/** Issues (or keeps) the read-only share token for a month's report. */
+export async function enableShareAction(clientId: string, month: string) {
+  await requireClientInWorkspace(clientId);
+  if (!monthSchema.safeParse(month).success) {
+    redirect(`/app/clients/${clientId}/reports?error=bad-month`);
+  }
+  const db = getDb();
+
+  const existing = await db.query.reports.findFirst({
+    where: and(
+      eq(reports.clientId, clientId),
+      eq(reports.month, monthKey(month)),
+    ),
+  });
+  if (existing) {
+    if (!existing.shareToken) {
+      await db
+        .update(reports)
+        .set({ shareToken: generateApprovalToken() })
+        .where(eq(reports.id, existing.id));
+    }
+  } else {
+    await db.insert(reports).values({
+      clientId,
+      month: monthKey(month),
+      shareToken: generateApprovalToken(),
+    });
+  }
+
+  revalidatePath(`/app/clients/${clientId}/reports`);
+  redirect(reportPath(clientId, month));
+}
+
+/** Revokes the share link (sets token null; old URLs stop working). */
+export async function disableShareAction(clientId: string, month: string) {
+  await requireClientInWorkspace(clientId);
+  if (!monthSchema.safeParse(month).success) {
+    redirect(`/app/clients/${clientId}/reports?error=bad-month`);
+  }
+  const db = getDb();
+
+  const existing = await db.query.reports.findFirst({
+    where: and(
+      eq(reports.clientId, clientId),
+      eq(reports.month, monthKey(month)),
+    ),
+  });
+  if (existing?.shareToken) {
+    await db
+      .update(reports)
+      .set({ shareToken: null })
+      .where(eq(reports.id, existing.id));
+  }
+
+  revalidatePath(`/app/clients/${clientId}/reports`);
+  redirect(reportPath(clientId, month));
 }
 
 export async function saveNarrativeAction(

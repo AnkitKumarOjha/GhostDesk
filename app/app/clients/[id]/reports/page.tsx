@@ -30,7 +30,13 @@ import {
   recentMonths,
   summarizeMonth,
 } from "@/lib/reports";
-import { generateNarrativeAction, saveNarrativeAction } from "./actions";
+import { CopyTextButton } from "@/components/copy-text-button";
+import {
+  disableShareAction,
+  enableShareAction,
+  generateNarrativeAction,
+  saveNarrativeAction,
+} from "./actions";
 import { loadMonthRows } from "./data";
 
 export default async function ClientReportPage({
@@ -68,6 +74,11 @@ export default async function ClientReportPage({
 
   const generateAction = generateNarrativeAction.bind(null, client.id, month);
   const saveAction = saveNarrativeAction.bind(null, client.id, month);
+  const enableShare = enableShareAction.bind(null, client.id, month);
+  const disableShare = disableShareAction.bind(null, client.id, month);
+  const shareUrl = report?.shareToken
+    ? `${process.env.APP_URL ?? "http://localhost:3000"}/report/${report.shareToken}`
+    : null;
 
   const pipeline = [
     { label: "Meetings booked", value: summary.totals.meetings },
@@ -171,6 +182,35 @@ export default async function ClientReportPage({
             </p>
           </div>
         ))}
+      </section>
+
+      <section className="flex flex-col gap-3 rounded-lg border p-4">
+        <h2 className="text-sm font-semibold">Share with the client</h2>
+        {shareUrl ? (
+          <div className="flex flex-col gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <code className="max-w-full truncate rounded bg-muted px-2 py-1 text-xs">
+                {shareUrl}
+              </code>
+              <CopyTextButton text={shareUrl} />
+            </div>
+            <p className="text-xs text-muted-foreground">
+              Read-only, no login. The print-ready view has a “Save as PDF”
+              button.
+            </p>
+            <form action={disableShare}>
+              <SubmitButton variant="outline" size="sm" pendingLabel="Revoking…">
+                Revoke link
+              </SubmitButton>
+            </form>
+          </div>
+        ) : (
+          <form action={enableShare}>
+            <SubmitButton variant="outline" size="sm" pendingLabel="Creating…">
+              Create share link
+            </SubmitButton>
+          </form>
+        )}
       </section>
 
       <section className="flex flex-col gap-3 rounded-lg border p-4">
