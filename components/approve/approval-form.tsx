@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { readableTextOn } from "@/lib/contrast";
 
 type View = "choose" | "approve" | "changes";
 
@@ -23,7 +24,10 @@ export function ApprovalForm({
   const [view, setView] = useState<View>("choose");
   const [openNotes, setOpenNotes] = useState<Set<number>>(new Set());
 
-  const accentStyle = accentColor ? { backgroundColor: accentColor } : undefined;
+  // Accent backgrounds get black/white text by luminance (contrast, a11y).
+  const accentStyle = accentColor
+    ? { backgroundColor: accentColor, color: readableTextOn(accentColor) }
+    : undefined;
 
   function toggleNote(index: number) {
     setOpenNotes((current) => {
@@ -76,6 +80,7 @@ export function ApprovalForm({
               name="comment"
               rows={4}
               required
+              autoFocus
               placeholder="Tell them what you'd like different…"
             />
           </div>
@@ -112,6 +117,7 @@ export function ApprovalForm({
                         rows={2}
                         className="mt-2"
                         placeholder="Note for this part…"
+                        aria-label={`Note for part ${index + 1}`}
                         autoFocus
                       />
                     )}

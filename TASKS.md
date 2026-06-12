@@ -134,7 +134,7 @@ SPEC.md is the source of truth · never violate CLAUDE.md guardrails.
       account; per-client nudge toggle lives here too.
 - [x] C10. Seed script: demo workspace with 2 clients, posts in every status,
       a decided approval, metrics, one report month.
-- [ ] C11. Pass over error/empty/loading states everywhere; a11y check on the
+- [x] C11. Pass over error/empty/loading states everywhere; a11y check on the
       approval page (labels, focus order, contrast).
 - [ ] C12. Security pass: zod on all inputs, rate limits verified, per-workspace
       daily email cap, no token in any log line. (SPEC §8)
