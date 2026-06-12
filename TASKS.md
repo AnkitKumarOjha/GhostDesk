@@ -128,7 +128,7 @@ SPEC.md is the source of truth · never violate CLAUDE.md guardrails.
       white-label fields hidden AND ignored for Solo).
 - [x] C7. Onboarding guided checklist per SPEC §4.15 incl. "approve from your
       own phone" step; activation logic = first link to email ≠ user's own.
-- [ ] C8. /admin (ADMIN_EMAILS-gated): activation rate, approved posts/week,
+- [x] C8. /admin (ADMIN_EMAILS-gated): activation rate, approved posts/week,
       median time-to-approval, edits-per-draft trend. (SPEC §4.16)
 - [ ] C9. Settings per SPEC §4.17 incl. JSON export of own workspace + delete
       account; per-client nudge toggle lives here too.

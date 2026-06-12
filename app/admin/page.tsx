@@ -1,6 +1,12 @@
-import { desc } from "drizzle-orm";
+import { desc, eq, inArray } from "drizzle-orm";
 import { Badge } from "@/components/ui/badge";
 import { SubmitButton } from "@/components/submit-button";
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import {
   Table,
   TableBody,
@@ -10,7 +16,13 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { getDb } from "@/db";
-import { workspaces } from "@/db/schema";
+import { approvals, events, users, workspaces } from "@/db/schema";
+import {
+  median,
+  weeklyAverages,
+  weeklyCounts,
+} from "@/lib/admin-metrics";
+import { isActivated } from "@/lib/onboarding";
 import {
   requireAdmin,
   setWorkspacePlanAction,
@@ -27,14 +39,193 @@ export default async function AdminPage({
   const { saved, error } = await searchParams;
   await requireAdmin();
 
-  const rows = await getDb().query.workspaces.findMany({
+  const db = getDb();
+  const rows = await db.query.workspaces.findMany({
     orderBy: [desc(workspaces.createdAt)],
     limit: 200,
   });
 
+  // Activation rate: workspaces whose first approval link went to a real
+  // client email (≠ the owner's own).
+  const owners = await db.query.users.findMany({
+    where:
+      rows.length > 0
+        ? inArray(
+            users.id,
+            rows.map((workspace) => workspace.ownerUserId),
+          )
+        : undefined,
+    columns: { id: true, email: true },
+  });
+  const ownerEmailById = new Map(owners.map((owner) => [owner.id, owner.email]));
+  const linkEvents = await db.query.events.findMany({
+    where: eq(events.name, "approval_link_sent"),
+    columns: { workspaceId: true, name: true, meta: true },
+  });
+  const activatedCount = rows.filter((workspace) => {
+    const ownerEmail = ownerEmailById.get(workspace.ownerUserId) ?? "";
+    return isActivated(
+      linkEvents.filter((event) => event.workspaceId === workspace.id),
+      ownerEmail,
+    );
+  }).length;
+  const activationRate =
+    rows.length > 0 ? Math.round((activatedCount / rows.length) * 100) : 0;
+
+  // North star: approved posts per week (last 8 weeks).
+  const approvedRows = await db.query.approvals.findMany({
+    where: eq(approvals.decision, "approved"),
+    columns: { decidedAt: true },
+  });
+  const approvedPerWeek = weeklyCounts(
+    approvedRows.map((row) => row.decidedAt),
+    8,
+  );
+
+  // Median time-to-approval from approval_decided event meta.
+  const decidedEvents = await db.query.events.findMany({
+    where: eq(events.name, "approval_decided"),
+    columns: { meta: true },
+  });
+  const hoursToDecision = decidedEvents
+    .map((event) => (event.meta as { hours_to_decision?: unknown } | null))
+    .map((meta) =>
+      typeof meta?.hours_to_decision === "number" ? meta.hours_to_decision : null,
+    )
+    .filter((value): value is number => value !== null);
+  const medianHours = median(hoursToDecision);
+
+  // Edits-per-draft trend: average chars_changed_ratio per week.
+  const editEvents = await db.query.events.findMany({
+    where: eq(events.name, "edits_per_draft"),
+    columns: { meta: true, createdAt: true },
+  });
+  const editTrend = weeklyAverages(
+    editEvents
+      .map((event) => ({
+        at: event.createdAt,
+        value:
+          typeof (event.meta as { chars_changed_ratio?: unknown } | null)
+            ?.chars_changed_ratio === "number"
+            ? ((event.meta as { chars_changed_ratio: number })
+                .chars_changed_ratio as number)
+            : null,
+      }))
+      .filter((point): point is { at: Date; value: number } => point.value !== null),
+    8,
+  );
+
+  const weekLabel = (week: string) =>
+    new Date(`${week}T00:00:00Z`).toLocaleDateString("en-US", {
+      month: "short",
+      day: "numeric",
+      timeZone: "UTC",
+    });
+
   return (
     <main className="mx-auto flex w-full max-w-4xl flex-col gap-6 p-6">
       <h1 className="text-2xl font-semibold">Admin</h1>
+
+      <section className="grid gap-3 sm:grid-cols-3">
+        <Card>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm font-medium text-muted-foreground">
+              Activation rate
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <p className="text-3xl font-semibold tabular-nums">
+              {activationRate}%
+            </p>
+            <p className="text-xs text-muted-foreground">
+              {activatedCount} of {rows.length} workspaces sent a link to a
+              real client
+            </p>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm font-medium text-muted-foreground">
+              Median time-to-approval
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <p className="text-3xl font-semibold tabular-nums">
+              {medianHours === null ? "—" : `${medianHours.toFixed(1)}h`}
+            </p>
+            <p className="text-xs text-muted-foreground">
+              across {hoursToDecision.length} decisions
+            </p>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm font-medium text-muted-foreground">
+              Approved this week
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <p className="text-3xl font-semibold tabular-nums">
+              {approvedPerWeek[approvedPerWeek.length - 1]?.count ?? 0}
+            </p>
+            <p className="text-xs text-muted-foreground">
+              north star: approved posts/week
+            </p>
+          </CardContent>
+        </Card>
+      </section>
+
+      <section className="grid gap-6 lg:grid-cols-2">
+        <div>
+          <h2 className="mb-2 text-sm font-semibold">
+            Approved posts per week
+          </h2>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Week of</TableHead>
+                <TableHead className="text-right">Approved</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {approvedPerWeek.map((row) => (
+                <TableRow key={row.week}>
+                  <TableCell>{weekLabel(row.week)}</TableCell>
+                  <TableCell className="text-right tabular-nums">
+                    {row.count}
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </div>
+        <div>
+          <h2 className="mb-2 text-sm font-semibold">
+            Edits-per-draft trend (avg chars-changed ratio)
+          </h2>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Week of</TableHead>
+                <TableHead className="text-right">Avg ratio</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {editTrend.map((row) => (
+                <TableRow key={row.week}>
+                  <TableCell>{weekLabel(row.week)}</TableCell>
+                  <TableCell className="text-right tabular-nums">
+                    {row.avg === null ? "—" : row.avg.toFixed(2)}
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+          <p className="mt-1 text-xs text-muted-foreground">
+            Lower is better — drafts needing fewer human edits.
+          </p>
+        </div>
+      </section>
 
       {saved && (
         <p className="text-sm text-emerald-600" role="status">
