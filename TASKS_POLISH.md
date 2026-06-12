@@ -23,7 +23,7 @@ Integrity rules for this milestone (non-negotiable):
 - [x] D1.1 New public route group: / (landing), /pricing (anchor or page),
       /legal/terms, /legal/privacy, /demo-approval (see D1.6). Static/SSR,
       no auth bundle leakage, fast LCP.
-- [ ] D1.2 Implement the page structure with the COPY section below, verbatim
+- [x] D1.2 Implement the page structure with the COPY section below, verbatim
       (placeholders only where marked):
       nav (logo, How it works, Pricing, Log in, CTA button) →
       HERO → PROBLEM → HOW IT WORKS (3 steps) → PILLARS (4) →
