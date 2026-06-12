@@ -24,6 +24,12 @@ export const EVENT_NAMES = [
   "ai_call",
   // Not in the §4.16 list: powers the per-workspace daily email cap (SPEC §8).
   "email_sent",
+  // Milestone D — landing + billing analytics.
+  "landing_view",
+  "section_view",
+  "cta_click",
+  "checkout_start",
+  "lead_created",
 ] as const;
 
 export type EventName = (typeof EVENT_NAMES)[number];

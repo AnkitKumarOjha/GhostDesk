@@ -25,6 +25,11 @@ describe("EVENT_NAMES", () => {
       "churn_reason",
       "ai_call",
       "email_sent",
+      "landing_view",
+      "section_view",
+      "cta_click",
+      "checkout_start",
+      "lead_created",
     ]);
   });
 });

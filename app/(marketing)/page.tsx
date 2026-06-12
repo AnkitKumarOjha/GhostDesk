@@ -5,6 +5,7 @@ import {
   type PlanCard,
 } from "@/components/marketing/pricing";
 import { HeroVisual } from "@/components/marketing/hero-visual";
+import { LeadForm } from "@/components/marketing/lead-form";
 import { Band, Eyebrow, SectionTitle } from "@/components/marketing/section";
 import { getFoundingStatus } from "@/lib/founding";
 
@@ -232,6 +233,22 @@ export default async function LandingPage() {
           because it never connects to LinkedIn at all. You copy, you post, you
           stay in control. Export all your data anytime.
         </p>
+      </Band>
+
+      {/* VOICE DEMO lead form */}
+      <Band id="voice-demo">
+        <div className="grid gap-10 lg:grid-cols-[0.9fr_1.1fr] lg:items-center">
+          <div>
+            <Eyebrow>See your voice, free</Eyebrow>
+            <SectionTitle>Get a post written in your voice</SectionTitle>
+            <p className="mt-6 max-w-md text-lg leading-relaxed text-ink-soft">
+              Tell us who you write for. We&apos;ll send back one real post in
+              your client&apos;s voice — so you can judge the fidelity before you
+              pay for anything.
+            </p>
+          </div>
+          <LeadForm />
+        </div>
       </Band>
 
       {/* LIVE DEMO */}

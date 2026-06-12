@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { getTableName, is } from "drizzle-orm";
 import { PgTable } from "drizzle-orm/pg-core";
@@ -6,33 +6,59 @@ import { describe, expect, it } from "vitest";
 import * as schema from "./schema";
 
 // RLS can't run against a live Supabase instance in unit tests, so this
-// guards the contract instead: every table in db/schema.ts must have RLS
-// enabled and at least one policy in the checked-in migration. Adding a
-// table without RLS fails this test.
+// guards the contract instead: every table must have RLS enabled in a
+// checked-in migration. Workspace-scoped tables (SPEC §7) additionally carry
+// a policy in 0001_rls.sql; server-only tables (Milestone D — written only by
+// the table-owner server connection, never PostgREST) enable RLS with NO
+// policy, which denies anon/authenticated by default.
+
+const migrationsDir = join(__dirname, "migrations");
+const allMigrations = readdirSync(migrationsDir)
+  .filter((f) => f.endsWith(".sql"))
+  .map((f) => readFileSync(join(migrationsDir, f), "utf8"))
+  .join("\n")
+  .toLowerCase();
 
 const rlsSql = readFileSync(
-  join(__dirname, "migrations", "0001_rls.sql"),
+  join(migrationsDir, "0001_rls.sql"),
   "utf8",
 ).toLowerCase();
+
+// Tables with no workspace relation, accessed server-side only.
+const SERVER_ONLY_TABLES = new Set(["leads"]);
 
 const tableNames = Object.values(schema)
   .filter((value) => is(value, PgTable))
   .map((table) => getTableName(table as PgTable));
 
+const workspaceTables = tableNames.filter(
+  (name) => !SERVER_ONLY_TABLES.has(name),
+);
+
 describe("RLS migration coverage", () => {
-  it("schema exports the 17 tables from SPEC §7", () => {
-    expect(tableNames).toHaveLength(17);
+  it("schema exports the 17 SPEC §7 tables plus the Milestone D tables", () => {
+    expect(workspaceTables).toHaveLength(17);
+    expect(tableNames).toHaveLength(17 + SERVER_ONLY_TABLES.size);
   });
 
-  it.each(tableNames)("enables RLS on %s", (name) => {
-    expect(rlsSql).toContain(`alter table "${name}" enable row level security`);
-  });
-
-  it.each(tableNames)("defines at least one policy on %s", (name) => {
-    expect(rlsSql).toMatch(
-      new RegExp(`create policy "[a-z_]+" on "${name}"`),
+  it.each(tableNames)("enables RLS on %s (in some migration)", (name) => {
+    expect(allMigrations).toContain(
+      `alter table "${name}" enable row level security`,
     );
   });
+
+  it.each(workspaceTables)("defines at least one policy on %s", (name) => {
+    expect(rlsSql).toMatch(new RegExp(`create policy "[a-z_]+" on "${name}"`));
+  });
+
+  it.each([...SERVER_ONLY_TABLES])(
+    "defines NO policy on server-only table %s (deny by default)",
+    (name) => {
+      expect(allMigrations).not.toMatch(
+        new RegExp(`create policy "[a-z_]+" on "${name}"`),
+      );
+    },
+  );
 });
 
 describe("clients table policy (detailed)", () => {

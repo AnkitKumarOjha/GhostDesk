@@ -34,7 +34,7 @@ Integrity rules for this milestone (non-negotiable):
 - [x] D1.4 Hero visual: real product composition — client approval page in a
       phone frame, dashboard screenshot behind it. Build a small screenshot
       staging route with the seed data to capture clean images; no lorem.
-- [ ] D1.5 Voice-demo lead form ("Get a post written in your voice"): name,
+- [x] D1.5 Voice-demo lead form ("Get a post written in your voice"): name,
       email, LinkedIn profile URL → leads table (migration) + email
       notification to ADMIN_EMAILS + thank-you state. Event: lead_created.
       This feeds the founder's manual demo motion — keep it frictionless.

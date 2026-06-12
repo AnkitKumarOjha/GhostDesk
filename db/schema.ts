@@ -289,3 +289,18 @@ export const aiBlacklist = pgTable("ai_blacklist", {
   kind: text("kind"),
   active: boolean("active").notNull().default(true),
 });
+
+// Milestone D — new tables (not in SPEC §7; added via migrations).
+
+// Voice-demo leads from the landing page (D1.5). Feeds the founder's manual
+// demo motion; no workspace relation since these are pre-signup prospects.
+export const leads = pgTable("leads", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  name: text("name").notNull(),
+  email: text("email").notNull(),
+  linkedinUrl: text("linkedin_url"),
+  source: text("source").notNull().default("landing"),
+  createdAt: timestamp("created_at", { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+});
