@@ -107,7 +107,7 @@ SPEC.md is the source of truth · never violate CLAUDE.md guardrails.
 - [x] B15. Wire Milestone B events (draft_generated, voice_check_run,
       voice_spec_edited(source), edits_per_draft ratio).
 
-- [ ] HUMAN GATE B — STOP. Human verifies: 1) paste 12 of your own LinkedIn
+- [x] HUMAN GATE B — STOP. Human verifies: 1) paste 12 of your own LinkedIn
       posts → spec quotes YOUR real hooks verbatim; 2) edit a field → v2
       source=human; 3) generate on your own profile → draft you'd call "80%
       there"; 4) npm run eval green; 5) heavily edit 3 drafts → tune-up
