@@ -17,6 +17,7 @@ import {
 import { markLinkDecided, verifyApprovalToken } from "@/lib/approval-tokens";
 import { sendEmail } from "@/lib/email";
 import { logEvent } from "@/lib/events";
+import { createNotification } from "@/lib/notifications";
 import { transitionPostStatus } from "@/lib/posts";
 import { rateLimit } from "@/lib/rate-limit";
 
@@ -163,6 +164,17 @@ export async function decideAction(token: string, formData: FormData) {
         "",
         `Open it: ${postUrl}`,
       ].join("\n"),
+    });
+
+    await createNotification({
+      workspaceId: context.workspace.id,
+      type: decision === "approved" ? "approval_approved" : "approval_changes",
+      title:
+        decision === "approved"
+          ? `${context.client.name} approved a post`
+          : `${context.client.name} requested changes`,
+      body: comment ? `“${comment}”` : `Decided by ${decidedName}`,
+      href: `/app/posts/${context.post.id}`,
     });
   }
 

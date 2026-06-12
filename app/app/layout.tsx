@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { AppToaster } from "@/components/app-toaster";
+import { NotificationBell } from "@/components/notification-bell";
 import { Button } from "@/components/ui/button";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { ensureUserAndWorkspace } from "@/lib/workspace";
@@ -61,6 +62,7 @@ export default async function AppLayout({
             <span className="hidden text-sm text-muted-foreground sm:inline">
               {workspace.name}
             </span>
+            <NotificationBell workspaceId={workspace.id} />
             <form action={signOut}>
               <Button variant="ghost" size="sm" type="submit">
                 Sign out

@@ -3,6 +3,7 @@ import { getDb } from "@/db";
 import { approvalLinks, clients, nudges, posts, workspaces } from "@/db/schema";
 import { sendEmail } from "@/lib/email";
 import { logEvent } from "@/lib/events";
+import { createNotification } from "@/lib/notifications";
 
 // Reminders at 24h and 48h after send; never more than 2. (SPEC §4.11)
 export const NUDGE_SCHEDULE_HOURS = [24, 48] as const;
@@ -97,6 +98,13 @@ export async function runNudgeSweep(now: Date = new Date()) {
     await logEvent("approval_nudge_sent", {
       workspaceId: workspace.id,
       meta: { post_id: link.postId, approval_link_id: link.id, n: due },
+    });
+    await createNotification({
+      workspaceId: workspace.id,
+      type: "nudge_sent",
+      title: `Reminder ${due} sent to ${client.name}`,
+      body: "Still waiting on their review.",
+      href: `/app/posts/${link.postId}`,
     });
     sent += 1;
   }

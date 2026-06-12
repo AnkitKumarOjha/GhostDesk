@@ -5,8 +5,51 @@
 import { eq } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { getDb } from "@/db";
-import { paymentEvents } from "@/db/schema";
+import { paymentEvents, subscriptions } from "@/db/schema";
 import { applyBillingEvent, getBillingProvider } from "@/lib/billing";
+import { createNotification, notifyAdmins } from "@/lib/notifications";
+
+type BillingEventLike = { workspaceId: string; founding?: boolean; type: string } | null;
+
+async function emitNotifications(
+  rawType: string,
+  payload: unknown,
+  billingEvent: BillingEventLike,
+): Promise<void> {
+  // New founding member (admin-only alert).
+  if (
+    billingEvent?.founding === true &&
+    billingEvent.type === "subscription_updated"
+  ) {
+    await notifyAdmins({
+      type: "founding_member_joined",
+      title: "A founding member joined 🎉",
+      href: "/admin",
+    });
+  }
+
+  // Failed payment → notify the affected workspace, resolved via customer id.
+  if (rawType === "payment.failed") {
+    const customerId = (
+      payload as { data?: { customer?: { customer_id?: string } } }
+    )?.data?.customer?.customer_id;
+    if (customerId) {
+      const sub = await getDb().query.subscriptions.findFirst({
+        where: eq(subscriptions.customerId, customerId),
+        columns: { workspaceId: true },
+      });
+      if (sub) {
+        await createNotification({
+          workspaceId: sub.workspaceId,
+          type: "payment_failed",
+          title: "A payment failed",
+          body: "Update your card to keep your plan active.",
+          href: "/app/settings",
+        });
+      }
+    }
+  }
+}
 
 export async function POST(request: Request) {
   const provider = getBillingProvider();
@@ -58,6 +101,10 @@ export async function POST(request: Request) {
       payload: normalized.payload as object,
     })
     .onConflictDoNothing({ target: paymentEvents.eventId });
+
+  // Bell notifications (D4.2): payment failure → the affected workspace;
+  // a new founding member → admins.
+  await emitNotifications(normalized.rawType, normalized.payload, normalized.billingEvent);
 
   return NextResponse.json({ ok: true });
 }

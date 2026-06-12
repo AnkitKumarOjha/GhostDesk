@@ -313,6 +313,24 @@ export const paymentEvents = pgTable("payment_events", {
     .defaultNow(),
 });
 
+// In-app notifications (D4.2): workspace-scoped bell feed. Server-only access
+// (no PostgREST), so RLS is enabled with no policy (deny by default).
+export const notifications = pgTable("notifications", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  workspaceId: uuid("workspace_id")
+    .notNull()
+    .references(() => workspaces.id),
+  type: text("type").notNull(),
+  title: text("title").notNull(),
+  body: text("body"),
+  href: text("href"),
+  meta: jsonb("meta"),
+  readAt: timestamp("read_at", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+});
+
 // Voice-demo leads from the landing page (D1.5). Feeds the founder's manual
 // demo motion; no workspace relation since these are pre-signup prospects.
 export const leads = pgTable("leads", {

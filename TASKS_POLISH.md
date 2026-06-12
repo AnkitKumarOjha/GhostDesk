@@ -87,7 +87,7 @@ Integrity rules for this milestone (non-negotiable):
 - [x] D4.1 Toast system (success/error/info) wired to EVERY mutation: saves,
       sends, status moves, copies ("Copied — paste into LinkedIn"), settings.
       Errors are specific and human, never raw exceptions.
-- [ ] D4.2 In-app notification center (bell + unread badge): approval decided,
+- [x] D4.2 In-app notification center (bell + unread badge): approval decided,
       changes requested, nudge sent, payment failed, founding member joined
       (admin only). notifications table (migration), mark-read, last 30 days.
 - [ ] D4.3 Email templates unified (react-email or equivalent): one branded
