@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { RevealObserver } from "@/components/marketing/reveal-observer";
 
 // Marketing chrome (DESIGN BRIEF): warm paper, ink text, Inter body / Fraunces
 // headlines. Self-contained — imports no auth/db client, so the public pages
@@ -102,10 +103,11 @@ export default function MarketingLayout({
   children: React.ReactNode;
 }) {
   return (
-    <div className="flex min-h-screen flex-col bg-paper font-[family-name:var(--font-inter)] text-ink">
+    <div className="marketing-root flex min-h-screen flex-col bg-paper font-[family-name:var(--font-inter)] text-ink">
       <Nav />
       <main className="flex-1">{children}</main>
       <Footer />
+      <RevealObserver />
     </div>
   );
 }

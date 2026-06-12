@@ -133,7 +133,7 @@ export default async function LandingPage() {
       {/* HERO */}
       <section className="relative overflow-hidden">
         <div className="mx-auto grid w-full max-w-[1100px] gap-12 px-5 py-16 sm:py-24 lg:grid-cols-[1.05fr_0.95fr] lg:items-center">
-          <div>
+          <div data-reveal>
             <h1 className="max-w-2xl font-[family-name:var(--font-fraunces)] text-[clamp(2.75rem,6vw,4.5rem)] font-semibold leading-[1.04] tracking-tight">
               Stop chasing approvals. Start sounding exactly like your clients.
             </h1>
@@ -282,7 +282,10 @@ export default async function LandingPage() {
 
       {/* FINAL CTA */}
       <section className="bg-ink text-paper">
-        <div className="mx-auto w-full max-w-[1100px] px-5 py-20 text-center">
+        <div
+          data-reveal
+          className="mx-auto w-full max-w-[1100px] px-5 py-20 text-center"
+        >
           <h2 className="mx-auto max-w-2xl font-[family-name:var(--font-fraunces)] text-[clamp(2rem,4.5vw,3.25rem)] font-semibold leading-tight">
             Your next client review could be one tap. {founding.left} founding
             spots left.

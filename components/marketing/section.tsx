@@ -21,7 +21,10 @@ export function Band({
         className,
       )}
     >
-      <div className="mx-auto w-full max-w-[1100px] px-5 py-16 sm:py-24">
+      <div
+        data-reveal
+        className="mx-auto w-full max-w-[1100px] px-5 py-16 sm:py-24"
+      >
         {children}
       </div>
     </section>

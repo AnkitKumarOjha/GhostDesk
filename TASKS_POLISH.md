@@ -30,7 +30,7 @@ Integrity rules for this milestone (non-negotiable):
       TRUST ("We never touch LinkedIn") → LIVE DEMO (D1.6) →
       PRICING (3 cards + money-back badge + FAQ) →
       FINAL CTA → footer (legal, contact, made-by line).
-- [ ] D1.3 Apply the DESIGN BRIEF below. No generic SaaS template look.
+- [x] D1.3 Apply the DESIGN BRIEF below. No generic SaaS template look.
 - [ ] D1.4 Hero visual: real product composition — client approval page in a
       phone frame, dashboard screenshot behind it. Build a small screenshot
       staging route with the seed data to capture clean images; no lorem.
