@@ -38,7 +38,7 @@ Integrity rules for this milestone (non-negotiable):
       email, LinkedIn profile URL → leads table (migration) + email
       notification to ADMIN_EMAILS + thank-you state. Event: lead_created.
       This feeds the founder's manual demo motion — keep it frictionless.
-- [ ] D1.6 Live demo: /demo-approval renders the real client approval page
+- [x] D1.6 Live demo: /demo-approval renders the real client approval page
       with a hardcoded demo post in read-only demo mode (banner: "This is a
       live demo — decisions aren't saved"). Linked from landing: "Tap through
       a real approval page".

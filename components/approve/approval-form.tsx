@@ -15,14 +15,19 @@ export function ApprovalForm({
   clientName,
   paragraphs,
   accentColor,
+  demo = false,
 }: {
-  action: (formData: FormData) => Promise<void>;
+  /** Server action for real submissions; omit in demo mode. */
+  action?: (formData: FormData) => Promise<void>;
   clientName: string;
   paragraphs: string[];
   accentColor?: string | null;
+  /** Live-demo mode (D1.6): no submission; confirming shows a local notice. */
+  demo?: boolean;
 }) {
   const [view, setView] = useState<View>("choose");
   const [openNotes, setOpenNotes] = useState<Set<number>>(new Set());
+  const [demoDone, setDemoDone] = useState<null | View>(null);
 
   // Accent backgrounds get black/white text by luminance (contrast, a11y).
   const accentStyle = accentColor
@@ -36,6 +41,32 @@ export function ApprovalForm({
       else next.add(index);
       return next;
     });
+  }
+
+  if (demoDone) {
+    return (
+      <div className="rounded-md border bg-muted/40 p-4 text-center text-sm">
+        <p className="font-medium">
+          {demoDone === "approve"
+            ? "That would approve the post."
+            : "That would send your changes back."}
+        </p>
+        <p className="mt-1 text-muted-foreground">
+          In the real thing, the ghostwriter is notified instantly. This demo
+          doesn&apos;t save anything.
+        </p>
+        <button
+          type="button"
+          onClick={() => {
+            setDemoDone(null);
+            setView("choose");
+          }}
+          className="mt-3 text-xs font-medium underline"
+        >
+          Try the other option
+        </button>
+      </div>
+    );
   }
 
   if (view === "choose") {
@@ -64,7 +95,18 @@ export function ApprovalForm({
   }
 
   return (
-    <form action={action} className="flex flex-col gap-4">
+    <form
+      action={demo ? undefined : action}
+      onSubmit={
+        demo
+          ? (event) => {
+              event.preventDefault();
+              setDemoDone(view);
+            }
+          : undefined
+      }
+      className="flex flex-col gap-4"
+    >
       <input
         type="hidden"
         name="decision"
