@@ -7,7 +7,7 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-sans);
+  --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
   --font-heading: var(--font-sans);
   --color-sidebar-ring: var(--sidebar-ring);
@@ -138,6 +138,14 @@
   }
   html {
     @apply font-sans;
+  }
+  /* Visible focus for native controls that don't get a component ring
+     (D5.1). shadcn Button/Input already ring; the marketing theme overrides
+     these with its teal ring. */
+  select:focus-visible,
+  summary:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
   }
 }
 /* A4 print layout for the shared report route (SPEC §4.14). */
