@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { and, eq } from "drizzle-orm";
-import { hasStudioFeatures } from "@/lib/plan";
+import { workspaceBranding } from "@/lib/plan";
 import { LinkedInPreview } from "@/components/posts/linkedin-preview";
 import { Button } from "@/components/ui/button";
 import { SubmitButton } from "@/components/submit-button";
@@ -92,18 +92,18 @@ export default async function ClientReportPage({
     { label: "Reposts", value: summary.totals.reposts },
   ];
 
-  const branded = hasStudioFeatures(workspace.plan, workspace.founding);
+  const branding = workspaceBranding(workspace);
 
   return (
     <div className="flex flex-col gap-6">
-      {branded && (workspace.logoUrl || workspace.accentColor) && (
+      {branding && (branding.logoUrl || branding.accentColor) && (
         <div
           className="flex items-center gap-3 rounded-lg border-2 p-3"
-          style={{ borderColor: workspace.accentColor ?? undefined }}
+          style={{ borderColor: branding.accentColor ?? undefined }}
         >
-          {workspace.logoUrl && (
+          {branding.logoUrl && (
             <img
-              src={workspace.logoUrl}
+              src={branding.logoUrl}
               alt={`${workspace.name} logo`}
               className="h-10 w-10 rounded object-contain"
             />

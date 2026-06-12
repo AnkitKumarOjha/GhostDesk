@@ -20,7 +20,7 @@ import {
   workspaces,
 } from "@/db/schema";
 import { isValidTokenFormat, verifyApprovalToken } from "@/lib/approval-tokens";
-import { hasStudioFeatures } from "@/lib/plan";
+import { workspaceBranding } from "@/lib/plan";
 import { splitIntoParagraphs } from "@/lib/post-text";
 import { rateLimit } from "@/lib/rate-limit";
 import { decideAction } from "../actions";
@@ -210,17 +210,17 @@ export default async function ApprovePage({
   const { post, client, workspace } = context;
 
   const text = verdict.link.sentText ?? post.sentText ?? post.currentText ?? "";
-  const branded = hasStudioFeatures(workspace.plan, workspace.founding);
-  const accentColor = branded ? workspace.accentColor : null;
+  const branding = workspaceBranding(workspace);
+  const accentColor = branding?.accentColor ?? null;
   const boundAction = decideAction.bind(null, token);
   const previousRounds = await loadPreviousRounds(post.id, verdict.link.id);
 
   return (
     <Shell>
       <header className="flex items-center gap-3 border-b pb-4">
-        {branded && workspace.logoUrl ? (
+        {branding?.logoUrl ? (
           <img
-            src={workspace.logoUrl}
+            src={branding.logoUrl}
             alt={`${workspace.name} logo`}
             className="h-8 w-auto"
           />
@@ -268,7 +268,7 @@ export default async function ApprovePage({
       />
 
       <footer className="mt-auto pt-6 text-center text-xs text-muted-foreground">
-        {branded ? workspace.name : "Sent via GhostDesk"}
+        {branding ? workspace.name : "Sent via GhostDesk"}
       </footer>
     </Shell>
   );

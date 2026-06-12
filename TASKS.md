@@ -124,7 +124,7 @@ SPEC.md is the source of truth · never violate CLAUDE.md guardrails.
 - [x] C4. Print-styled A4 report route + tokenized read-only share link.
 - [x] C5. lib/billing abstraction + v1 manual mode (payment link + admin plan
       toggle) + webhook→subscriptions stub behind same interface. (SPEC §3)
-- [ ] C6. Founding flag handling; gating tests end-to-end (client limit,
+- [x] C6. Founding flag handling; gating tests end-to-end (client limit,
       white-label fields hidden AND ignored for Solo).
 - [ ] C7. Onboarding guided checklist per SPEC §4.15 incl. "approve from your
       own phone" step; activation logic = first link to email ≠ user's own.

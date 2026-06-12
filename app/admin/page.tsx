@@ -11,7 +11,11 @@ import {
 } from "@/components/ui/table";
 import { getDb } from "@/db";
 import { workspaces } from "@/db/schema";
-import { requireAdmin, setWorkspacePlanAction } from "./actions";
+import {
+  requireAdmin,
+  setWorkspacePlanAction,
+  toggleFoundingAction,
+} from "./actions";
 
 export const metadata = { robots: { index: false, follow: false } };
 
@@ -64,6 +68,10 @@ export default async function AdminPage({
                 workspace.id,
                 toggleTo,
               );
+              const foundingAction = toggleFoundingAction.bind(
+                null,
+                workspace.id,
+              );
               return (
                 <TableRow key={workspace.id}>
                   <TableCell className="font-medium">{workspace.name}</TableCell>
@@ -87,15 +95,28 @@ export default async function AdminPage({
                     })}
                   </TableCell>
                   <TableCell>
-                    <form action={toggleAction}>
-                      <SubmitButton
-                        variant="outline"
-                        size="sm"
-                        pendingLabel="Switching…"
-                      >
-                        Switch to {toggleTo}
-                      </SubmitButton>
-                    </form>
+                    <div className="flex flex-wrap gap-2">
+                      <form action={toggleAction}>
+                        <SubmitButton
+                          variant="outline"
+                          size="sm"
+                          pendingLabel="Switching…"
+                        >
+                          Switch to {toggleTo}
+                        </SubmitButton>
+                      </form>
+                      <form action={foundingAction}>
+                        <SubmitButton
+                          variant="ghost"
+                          size="sm"
+                          pendingLabel="Saving…"
+                        >
+                          {workspace.founding
+                            ? "Remove founding"
+                            : "Mark founding"}
+                        </SubmitButton>
+                      </form>
+                    </div>
                   </TableCell>
                 </TableRow>
               );

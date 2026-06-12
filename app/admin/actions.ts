@@ -1,10 +1,14 @@
 "use server";
 
+import { eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { getDb } from "@/db";
+import { workspaces } from "@/db/schema";
 import { isAdminEmail } from "@/lib/admin";
 import { requireWorkspace } from "@/lib/auth";
 import { applyBillingEvent } from "@/lib/billing";
+import { logEvent } from "@/lib/events";
 
 export async function requireAdmin() {
   const session = await requireWorkspace();
@@ -35,6 +39,36 @@ export async function setWorkspacePlanAction(
     plan,
     status: "active",
     currentPeriodEnd: null,
+  });
+
+  revalidatePath("/admin");
+  redirect("/admin?saved=1");
+}
+
+/**
+ * Founding flag (SPEC §3): applied manually by admin for the first ~20
+ * customers. Grants Studio features with the price locked; the stored plan
+ * is left untouched.
+ */
+export async function toggleFoundingAction(workspaceId: string) {
+  await requireAdmin();
+  const db = getDb();
+
+  const workspace = await db.query.workspaces.findFirst({
+    where: eq(workspaces.id, workspaceId),
+  });
+  if (!workspace) {
+    redirect("/admin?error=not-found");
+  }
+
+  await db
+    .update(workspaces)
+    .set({ founding: !workspace.founding })
+    .where(eq(workspaces.id, workspaceId));
+
+  await logEvent("plan_changed", {
+    workspaceId,
+    meta: { founding: !workspace.founding, plan: workspace.plan },
   });
 
   revalidatePath("/admin");

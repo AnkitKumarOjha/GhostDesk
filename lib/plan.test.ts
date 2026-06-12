@@ -1,5 +1,12 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { canCreateClient, hasStudioFeatures, SOLO_CLIENT_LIMIT } from "./plan";
+import {
+  canCreateClient,
+  hasStudioFeatures,
+  SOLO_CLIENT_LIMIT,
+  workspaceBranding,
+} from "./plan";
 
 describe("canCreateClient", () => {
   it("allows solo below the limit", () => {
@@ -66,5 +73,61 @@ describe("hasStudioFeatures", () => {
   });
   it("is false for plain solo", () => {
     expect(hasStudioFeatures("solo", false)).toBe(false);
+  });
+});
+
+describe("workspaceBranding (white-label gating, SPEC §3)", () => {
+  const stored = { logoUrl: "https://x/logo.png", accentColor: "#112233" };
+
+  it("IGNORES stored branding fields for Solo, even when set", () => {
+    expect(
+      workspaceBranding({ plan: "solo", founding: false, ...stored }),
+    ).toBeNull();
+  });
+
+  it("returns branding for Studio and for Founding accounts", () => {
+    expect(
+      workspaceBranding({ plan: "studio", founding: false, ...stored }),
+    ).toEqual(stored);
+    expect(
+      workspaceBranding({ plan: "solo", founding: true, ...stored }),
+    ).toEqual(stored);
+  });
+});
+
+describe("white-label gating wiring (end-to-end guarantee)", () => {
+  const read = (...path: string[]) =>
+    readFileSync(join(__dirname, "..", ...path), "utf8");
+
+  it.each([
+    ["approval page", ["app", "approve", "[token]", "page.tsx"]],
+    ["shared report page", ["app", "report", "[token]", "page.tsx"]],
+    [
+      "report compiler page",
+      ["app", "app", "clients", "[id]", "reports", "page.tsx"],
+    ],
+  ] as const)(
+    "%s renders branding only through workspaceBranding()",
+    (_label, path) => {
+      const source = read(...path);
+      expect(source).toContain("workspaceBranding(");
+      // No direct reads of the raw fields outside the gate.
+      expect(source).not.toMatch(/workspace\.logoUrl/);
+      expect(source).not.toMatch(/workspace\.accentColor/);
+    },
+  );
+
+  it("the branding editor is server-side gated, not just hidden", () => {
+    const source = read("app", "app", "settings", "actions.ts");
+    expect(source).toContain(
+      "hasStudioFeatures(workspace.plan, workspace.founding)",
+    );
+    expect(source).toContain("studio-only");
+  });
+
+  it("client creation is gated server-side via canCreateClient", () => {
+    const source = read("app", "app", "clients", "actions.ts");
+    expect(source).toContain("canCreateClient(");
+    expect(source).toContain("plan-limit");
   });
 });

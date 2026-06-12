@@ -10,7 +10,7 @@ import { PrintButton } from "@/components/print-button";
 import { getDb } from "@/db";
 import { clients, reports, workspaces } from "@/db/schema";
 import { isValidTokenFormat } from "@/lib/approval-tokens";
-import { hasStudioFeatures } from "@/lib/plan";
+import { workspaceBranding } from "@/lib/plan";
 import { rateLimit } from "@/lib/rate-limit";
 import { formatMonth, summarizeMonth } from "@/lib/reports";
 import { loadMonthRows } from "@/app/app/clients/[id]/reports/data";
@@ -77,8 +77,9 @@ export default async function SharedReportPage({
   const rows = await loadMonthRows(client.id, month);
   const summary = summarizeMonth(rows);
 
-  const branded = hasStudioFeatures(workspace.plan, workspace.founding);
-  const accent = branded ? workspace.accentColor : null;
+  const branding = workspaceBranding(workspace);
+  const branded = branding !== null;
+  const accent = branding?.accentColor ?? null;
 
   const pipeline = [
     { label: "Meetings booked", value: summary.totals.meetings },
@@ -98,9 +99,9 @@ export default async function SharedReportPage({
         className="flex items-center gap-3 border-b-4 pb-3"
         style={{ borderColor: accent ?? "#e5e7eb" }}
       >
-        {branded && workspace.logoUrl ? (
+        {branding?.logoUrl ? (
           <img
-            src={workspace.logoUrl}
+            src={branding.logoUrl}
             alt={`${workspace.name} logo`}
             className="h-12 w-12 rounded object-contain"
           />
