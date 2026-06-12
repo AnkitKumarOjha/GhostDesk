@@ -50,7 +50,7 @@ Integrity rules for this milestone (non-negotiable):
 
 ## D2 — Dodo Payments (through lib/billing)
 
-- [ ] D2.1 Add Dodo provider behind the existing lib/billing interface.
+- [x] D2.1 Add Dodo provider behind the existing lib/billing interface.
       Env: DODO_API_KEY, DODO_WEBHOOK_SECRET, DODO_PRODUCT_SOLO,
       DODO_PRODUCT_STUDIO, DODO_PRODUCT_FOUNDING, DODO_MODE=test|live.
       Read the official Dodo docs/SDK; do not invent endpoint shapes.

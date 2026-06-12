@@ -17,7 +17,6 @@ import { getDb } from "@/db";
 import { clients } from "@/db/schema";
 import { getAiConfig } from "@/lib/ai";
 import { requireWorkspace } from "@/lib/auth";
-import { getBillingProvider } from "@/lib/billing";
 import { hasStudioFeatures } from "@/lib/plan";
 import {
   deleteAccountAction,
@@ -40,13 +39,9 @@ export default async function SettingsPage({
     orderBy: [asc(clients.name)],
     columns: { id: true, name: true, status: true, nudgesEnabled: true },
   });
-  const upgradeUrl = studio
-    ? null
-    : getBillingProvider().checkoutUrl({
-        workspaceId: workspace.id,
-        plan: "studio",
-        email: user.email ?? null,
-      });
+  // Upgrade routes through the pricing section; D2.2 wires checkout buttons
+  // there and in this card so a session is created on click, not page load.
+  const upgradeUrl = studio ? null : "/#pricing";
 
   return (
     <div className="flex flex-col gap-6">

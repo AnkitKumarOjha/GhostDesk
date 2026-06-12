@@ -94,3 +94,13 @@
   live Postgres, which unit tests can't assume. App server code connects as
   table owner and enforces workspace scoping in queries; RLS locks down the
   PostgREST anon/authenticated surface. (A6)
+
+- **Dodo Payments via the lib/billing interface** (D2.1). Provider selected by
+  env: when DODO_API_KEY/WEBHOOK_SECRET/PRODUCT_* are all set, getBillingProvider
+  returns the Dodo provider; otherwise the manual link/admin-toggle fallback.
+  The interface was extended: checkout is async (createCheckoutUrl creates a
+  hosted session on click, never on page load), and parseWebhook returns a
+  NormalizedWebhook { eventId, rawType, payload, billingEvent } so the route can
+  dedupe by id and store raw payloads (D2.3). Founding = the founding product →
+  Studio features + founding flag; product→plan mapping lives in lib/billing/
+  config.ts. Only lib/billing/dodo.ts imports the Dodo SDK. (D2.1)

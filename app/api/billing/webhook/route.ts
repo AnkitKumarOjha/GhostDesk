@@ -6,12 +6,15 @@ import { applyBillingEvent, getBillingProvider } from "@/lib/billing";
 export async function POST(request: Request) {
   const provider = getBillingProvider();
   try {
-    const event = await provider.parseWebhook(request);
-    if (!event) {
+    const normalized = await provider.parseWebhook(request);
+    if (!normalized) {
       // Nothing actionable (manual mode always lands here).
       return new NextResponse(null, { status: 204 });
     }
-    await applyBillingEvent(event);
+    // D2.3 adds idempotency + raw payload storage around this.
+    if (normalized.billingEvent) {
+      await applyBillingEvent(normalized.billingEvent);
+    }
     return NextResponse.json({ ok: true });
   } catch (error) {
     console.error("billing webhook rejected:", error);

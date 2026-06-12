@@ -27,7 +27,7 @@ describe("subscriptionValuesFromEvent", () => {
     });
   });
 
-  it("marks cancellations as canceled regardless of incoming status", () => {
+  it("marks cancellations as canceled and non-manual subs as dodo", () => {
     const values = subscriptionValuesFromEvent({
       ...baseEvent,
       type: "subscription_canceled",
@@ -35,7 +35,7 @@ describe("subscriptionValuesFromEvent", () => {
       status: "active",
     });
     expect(values.status).toBe("canceled");
-    expect(values.provider).toBe("webhook");
+    expect(values.provider).toBe("dodo");
   });
 });
 
@@ -55,21 +55,26 @@ describe("manual provider", () => {
     delete process.env.PAYMENT_LINK_SOLO;
   });
 
-  it("returns the env payment link for the requested plan, or null", () => {
-    const provider = getBillingProvider();
+  it("returns the env payment link for the requested plan, or null", async () => {
+    const provider = getBillingProvider({});
     expect(provider.name).toBe("manual");
-    expect(
-      provider.checkoutUrl({ workspaceId: "w", plan: "studio", email: null }),
-    ).toBeNull();
+    const ctx = {
+      workspaceId: "w",
+      planChoice: "studio" as const,
+      email: null,
+      successUrl: "https://app/s",
+      cancelUrl: "https://app/c",
+    };
+    expect(await provider.createCheckoutUrl(ctx)).toBeNull();
 
     process.env.PAYMENT_LINK_STUDIO = "https://pay.example/studio";
-    expect(
-      provider.checkoutUrl({ workspaceId: "w", plan: "studio", email: null }),
-    ).toBe("https://pay.example/studio");
+    expect(await provider.createCheckoutUrl(ctx)).toBe(
+      "https://pay.example/studio",
+    );
   });
 
   it("ignores webhooks in manual mode", async () => {
-    const provider = getBillingProvider();
+    const provider = getBillingProvider({});
     expect(
       await provider.parseWebhook(new Request("http://x", { method: "POST" })),
     ).toBeNull();
