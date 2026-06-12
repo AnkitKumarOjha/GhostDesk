@@ -62,6 +62,9 @@ export default async function QueuePage({
             Approved posts land here, sorted by their scheduled date, ready to
             copy into LinkedIn.
           </p>
+          <Button asChild className="mt-4" variant="outline">
+            <Link href="/app/clients">Go to a client&apos;s pipeline</Link>
+          </Button>
         </div>
       ) : (
         <ul className="flex flex-col gap-4">

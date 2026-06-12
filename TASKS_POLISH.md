@@ -102,7 +102,7 @@ Integrity rules for this milestone (non-negotiable):
 
 - [x] D5.1 Design tokens pass: one spacing scale, one type scale, consistent
       card/button/input variants, visible focus states everywhere.
-- [ ] D5.2 Skeleton loaders on dashboard/kanban/calendar; optimistic kanban
+- [x] D5.2 Skeleton loaders on dashboard/kanban/calendar; optimistic kanban
       drag; empty states with a next-action button on every screen.
 - [ ] D5.3 Error boundaries + friendly 404/500; client approval page tested at
       320px width and slow 3G; report A4 print re-verified after restyle.

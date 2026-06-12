@@ -1,11 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useState, useTransition } from "react";
+import { useOptimistic, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { movePostAction } from "@/app/app/posts/actions";
 import { cn } from "@/lib/utils";
 import {
+  canDragTo,
   POST_STATUSES,
   POST_STATUS_LABELS,
   type PostStatus,
@@ -28,17 +29,37 @@ function cardTitle(post: KanbanPost): string {
 
 export function KanbanBoard({ posts }: { posts: KanbanPost[] }) {
   const router = useRouter();
-  const [isPending, startTransition] = useTransition();
+  const [, startTransition] = useTransition();
   const [dragOver, setDragOver] = useState<PostStatus | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // Optimistic move so the card jumps columns instantly; the server action
+  // reconciles on refresh (and reverts the optimistic state on error).
+  const [optimisticPosts, applyMove] = useOptimistic(
+    posts,
+    (state, move: { id: string; to: PostStatus }) =>
+      state.map((post) =>
+        post.id === move.id ? { ...post, status: move.to } : post,
+      ),
+  );
 
   function handleDrop(event: React.DragEvent, to: PostStatus) {
     event.preventDefault();
     setDragOver(null);
     const postId = event.dataTransfer.getData("text/plain");
     if (!postId) return;
+    const post = posts.find((p) => p.id === postId);
     setError(null);
+    if (!post || post.status === to) return;
+    if (!canDragTo(post.status, to)) {
+      setError(
+        to === "published"
+          ? "Use “Mark as published” in the queue to publish."
+          : "That move isn't allowed.",
+      );
+      return;
+    }
     startTransition(async () => {
+      applyMove({ id: postId, to });
       const result = await movePostAction(postId, to);
       if (result?.error) setError(result.error);
       router.refresh();
@@ -52,14 +73,11 @@ export function KanbanBoard({ posts }: { posts: KanbanPost[] }) {
           {error}
         </p>
       )}
-      <div
-        className={cn(
-          "grid grid-cols-1 gap-3 sm:grid-cols-3 lg:grid-cols-5",
-          isPending && "opacity-60",
-        )}
-      >
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 lg:grid-cols-5">
         {POST_STATUSES.map((status) => {
-          const columnPosts = posts.filter((post) => post.status === status);
+          const columnPosts = optimisticPosts.filter(
+            (post) => post.status === status,
+          );
           return (
             <div
               key={status}
