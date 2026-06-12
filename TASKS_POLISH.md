@@ -106,7 +106,7 @@ Integrity rules for this milestone (non-negotiable):
       drag; empty states with a next-action button on every screen.
 - [x] D5.3 Error boundaries + friendly 404/500; client approval page tested at
       320px width and slow 3G; report A4 print re-verified after restyle.
-- [ ] D5.4 Onboarding revisit: aha flow with new toasts/notifications still
+- [x] D5.4 Onboarding revisit: aha flow with new toasts/notifications still
       under 10 minutes; copy pass over every onboarding string.
 - [ ] D5.5 Legal/trust minimum: terms + privacy pages (clear-language
       template, marked "review before scale"), support contact in footer and
