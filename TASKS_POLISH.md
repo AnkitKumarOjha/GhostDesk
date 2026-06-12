@@ -115,7 +115,7 @@ Integrity rules for this milestone (non-negotiable):
       backup script + README runbook, rate-limit re-verify on public routes,
       env checklist for Vercel updated, production smoke-test script extended
       to checkout-in-test-mode.
-- [ ] D5.7 Lighthouse: landing ≥90 performance / accessibility / SEO on
+- [x] D5.7 Lighthouse: landing ≥90 performance / accessibility / SEO on
       mobile emulation; fix what fails.
 
 - [ ] HUMAN GATE D — STOP. Human verifies:

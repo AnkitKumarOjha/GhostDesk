@@ -20,10 +20,13 @@ const inter = Inter({
   subsets: ["latin"],
 });
 
+// Headlines use 600/700 only; pinning weights keeps the Fraunces payload small
+// (the extra opsz/SOFT/WONK axes bloated LCP on mobile).
 const fraunces = Fraunces({
   variable: "--font-fraunces",
   subsets: ["latin"],
-  axes: ["opsz", "SOFT", "WONK"],
+  weight: ["600", "700"],
+  display: "swap",
 });
 
 const appUrl = process.env.APP_URL ?? "http://localhost:3000";
