@@ -2,6 +2,7 @@ import { and, eq, inArray } from "drizzle-orm";
 import { getDb } from "@/db";
 import { approvalLinks, clients, nudges, posts, workspaces } from "@/db/schema";
 import { sendEmail } from "@/lib/email";
+import { renderEmail } from "@/lib/email-templates";
 import { logEvent } from "@/lib/events";
 import { createNotification } from "@/lib/notifications";
 
@@ -78,19 +79,21 @@ export async function runNudgeSweep(now: Date = new Date()) {
     if (due === null) continue;
 
     const approvalUrl = `${process.env.APP_URL ?? "http://localhost:3000"}/approve/${link.token}`;
+    const { html, text } = renderEmail({
+      heading: "A post is waiting for your review",
+      paragraphs: [
+        `Hi ${client.name},`,
+        `Just a gentle reminder — ${workspace.name} sent you a LinkedIn post to review and it's still waiting. No login needed.`,
+      ],
+      button: { label: "Review the post", url: approvalUrl },
+    });
     const result = await sendEmail({
       to: client.email,
       workspaceId: workspace.id,
       kind: "nudge",
       subject: `Reminder: a post is waiting for your review`,
-      text: [
-        `Hi ${client.name},`,
-        "",
-        `Just a gentle reminder — ${workspace.name} sent you a LinkedIn post to review and it's still waiting.`,
-        "",
-        `Review it here (no login needed):`,
-        approvalUrl,
-      ].join("\n"),
+      text,
+      html,
     });
     if (!result.sent) continue;
 

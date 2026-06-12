@@ -43,6 +43,8 @@ export async function sendEmail(opts: {
   to: string;
   subject: string;
   text: string;
+  /** Branded HTML body (D4.3); clients fall back to `text` when absent. */
+  html?: string;
   /** Enables the per-workspace daily cap; pass everywhere it's known. */
   workspaceId?: string | null;
   /** What kind of email, for the email_sent event (e.g. "approval_link"). */
@@ -71,6 +73,7 @@ export async function sendEmail(opts: {
       to: opts.to,
       subject: opts.subject,
       text: opts.text,
+      ...(opts.html ? { html: opts.html } : {}),
     });
     if (error) {
       console.error("sendEmail failed:", error.message);

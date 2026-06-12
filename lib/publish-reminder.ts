@@ -3,6 +3,7 @@ import { getDb } from "@/db";
 import { clients, posts, users, workspaces } from "@/db/schema";
 import { toDateKey } from "@/lib/calendar";
 import { sendEmail } from "@/lib/email";
+import { renderEmail } from "@/lib/email-templates";
 
 /**
  * Morning sweep: emails each ghostwriter the approved posts scheduled for
@@ -38,26 +39,27 @@ export async function runPublishReminderSweep(now: Date = new Date()) {
 
   for (const workspaceRows of byWorkspace.values()) {
     const { ownerEmail } = workspaceRows[0];
-    const lines = workspaceRows.map(({ post, client }) => {
+    const bullets = workspaceRows.map(({ post, client }) => {
       const firstLine =
         (post.currentText ?? post.sentText ?? "Untitled").split("\n")[0];
       const title =
         firstLine.length > 70 ? `${firstLine.slice(0, 70)}…` : firstLine;
-      return `• ${client.name}: ${title}`;
+      return `${client.name}: ${title}`;
     });
 
+    const { html, text } = renderEmail({
+      heading: "Posts to publish today",
+      paragraphs: ["Good morning! These approved posts are scheduled for today:"],
+      bullets,
+      button: { label: "Open your queue", url: queueUrl },
+    });
     const result = await sendEmail({
       to: ownerEmail,
       workspaceId: workspaceRows[0].workspace.id,
       kind: "publish_reminder",
       subject: `${workspaceRows.length} post${workspaceRows.length > 1 ? "s" : ""} to publish today`,
-      text: [
-        "Good morning! These approved posts are scheduled for today:",
-        "",
-        ...lines,
-        "",
-        `Open your queue to copy and publish: ${queueUrl}`,
-      ].join("\n"),
+      text,
+      html,
     });
     if (result.sent) emailed += 1;
   }

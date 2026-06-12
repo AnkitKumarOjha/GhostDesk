@@ -16,6 +16,7 @@ import {
 } from "@/db/schema";
 import { markLinkDecided, verifyApprovalToken } from "@/lib/approval-tokens";
 import { sendEmail } from "@/lib/email";
+import { renderEmail } from "@/lib/email-templates";
 import { logEvent } from "@/lib/events";
 import { createNotification } from "@/lib/notifications";
 import { transitionPostStatus } from "@/lib/posts";
@@ -148,6 +149,19 @@ export async function decideAction(token: string, formData: FormData) {
     });
 
     const postUrl = `${process.env.APP_URL ?? "http://localhost:3000"}/app/posts/${context.post.id}`;
+    const { html, text } = renderEmail({
+      heading:
+        decision === "approved"
+          ? `${context.client.name} approved a post`
+          : `${context.client.name} requested changes`,
+      paragraphs: [
+        decision === "approved"
+          ? `${decidedName} approved the post for ${context.client.name}. It's in your queue, ready to publish.`
+          : `${decidedName} requested changes on the post for ${context.client.name}.`,
+        ...(comment ? [`“${comment}”`] : []),
+      ],
+      button: { label: "Open the post", url: postUrl },
+    });
     await sendEmail({
       to: context.ownerEmail,
       workspaceId: context.workspace.id,
@@ -156,14 +170,8 @@ export async function decideAction(token: string, formData: FormData) {
         decision === "approved"
           ? `✅ ${context.client.name} approved a post`
           : `✏️ ${context.client.name} requested changes`,
-      text: [
-        decision === "approved"
-          ? `${decidedName} approved the post for ${context.client.name}. It's in your queue, ready to publish.`
-          : `${decidedName} requested changes on the post for ${context.client.name}.`,
-        ...(comment ? ["", `"${comment}"`] : []),
-        "",
-        `Open it: ${postUrl}`,
-      ].join("\n"),
+      text,
+      html,
     });
 
     await createNotification({

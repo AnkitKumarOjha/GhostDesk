@@ -90,7 +90,7 @@ Integrity rules for this milestone (non-negotiable):
 - [x] D4.2 In-app notification center (bell + unread badge): approval decided,
       changes requested, nudge sent, payment failed, founding member joined
       (admin only). notifications table (migration), mark-read, last 30 days.
-- [ ] D4.3 Email templates unified (react-email or equivalent): one branded
+- [x] D4.3 Email templates unified (react-email or equivalent): one branded
       layout for approval request, nudges, decision notice, morning publish
       reminder, welcome-after-checkout, lead notification. Plain-text
       fallbacks. Send welcome email on first subscription webhook.

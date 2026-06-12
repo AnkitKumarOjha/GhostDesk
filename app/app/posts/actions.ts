@@ -24,6 +24,7 @@ import { issueApprovalLink } from "@/lib/approval-tokens";
 import { requireWorkspace } from "@/lib/auth";
 import { loadBlacklistRules } from "@/lib/blacklist";
 import { sendEmail } from "@/lib/email";
+import { renderEmail } from "@/lib/email-templates";
 import { logEvent } from "@/lib/events";
 import { canDragTo, isPostStatus } from "@/lib/post-status";
 import { countPostChars } from "@/lib/post-text";
@@ -395,21 +396,22 @@ export async function sendForApprovalAction(postId: string) {
 
   let emailed = false;
   if (client.email) {
+    const { html, text } = renderEmail({
+      heading: `${client.name}, a post is ready for your review`,
+      paragraphs: [
+        `Hi ${client.name},`,
+        `${workspace.name} has a LinkedIn post ready for you to review. No login needed — just tap to approve or request changes.`,
+      ],
+      button: { label: "Review the post", url: approvalUrl },
+      footnote: "The link expires in 14 days.",
+    });
     const result = await sendEmail({
       to: client.email,
       workspaceId: workspace.id,
       kind: "approval_link",
       subject: `${client.name}, a post is ready for your review`,
-      text: [
-        `Hi ${client.name},`,
-        "",
-        `${workspace.name} has a LinkedIn post ready for you to review.`,
-        "",
-        `Review and approve it here (no login needed):`,
-        approvalUrl,
-        "",
-        `The link expires in 14 days.`,
-      ].join("\n"),
+      text,
+      html,
     });
     emailed = result.sent;
   }

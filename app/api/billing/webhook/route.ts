@@ -5,8 +5,15 @@
 import { eq } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { getDb } from "@/db";
-import { paymentEvents, subscriptions } from "@/db/schema";
+import {
+  paymentEvents,
+  subscriptions,
+  users,
+  workspaces,
+} from "@/db/schema";
 import { applyBillingEvent, getBillingProvider } from "@/lib/billing";
+import { sendEmail } from "@/lib/email";
+import { renderEmail } from "@/lib/email-templates";
 import { createNotification, notifyAdmins } from "@/lib/notifications";
 
 type BillingEventLike = { workspaceId: string; founding?: boolean; type: string } | null;
@@ -26,6 +33,35 @@ async function emitNotifications(
       title: "A founding member joined 🎉",
       href: "/admin",
     });
+  }
+
+  // Welcome email on first activation (Dodo sends subscription.active once at
+  // creation; renewals come as subscription.renewed).
+  if (rawType === "subscription.active" && billingEvent?.workspaceId) {
+    const [owner] = await getDb()
+      .select({ email: users.email })
+      .from(workspaces)
+      .innerJoin(users, eq(workspaces.ownerUserId, users.id))
+      .where(eq(workspaces.id, billingEvent.workspaceId));
+    if (owner?.email) {
+      const appUrl = process.env.APP_URL ?? "http://localhost:3000";
+      const { html, text } = renderEmail({
+        heading: "Welcome to GhostDesk 🎉",
+        paragraphs: [
+          "Your plan is active — thank you for backing GhostDesk.",
+          "Add a client, paste 10 of their posts, and send your first approval link. Your receipt arrives separately from our payment provider.",
+        ],
+        button: { label: "Open your dashboard", url: `${appUrl}/app` },
+      });
+      await sendEmail({
+        to: owner.email,
+        workspaceId: billingEvent.workspaceId,
+        kind: "welcome",
+        subject: "Welcome to GhostDesk",
+        text,
+        html,
+      });
+    }
   }
 
   // Failed payment → notify the affected workspace, resolved via customer id.

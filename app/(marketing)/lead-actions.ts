@@ -5,6 +5,7 @@ import { getDb } from "@/db";
 import { leads } from "@/db/schema";
 import { adminEmails } from "@/lib/admin";
 import { sendEmail } from "@/lib/email";
+import { renderEmail } from "@/lib/email-templates";
 import { logEvent } from "@/lib/events";
 
 const leadSchema = z.object({
@@ -59,19 +60,23 @@ export async function submitLeadAction(
   // Notify the founder so the manual demo motion can start fast.
   const admins = adminEmails();
   if (admins.length > 0) {
+    const { html, text } = renderEmail({
+      heading: "New voice-demo lead",
+      paragraphs: ["Someone asked for a post written in their voice:"],
+      bullets: [
+        `Name: ${parsed.data.name}`,
+        `Email: ${parsed.data.email}`,
+        `LinkedIn: ${parsed.data.linkedinUrl ?? "(not provided)"}`,
+      ],
+    });
     await sendEmail({
       to: admins[0],
       // Prospect notification — not tied to any workspace, so not cap-scoped.
       workspaceId: null,
       kind: "lead_notification",
       subject: `New voice-demo lead: ${parsed.data.name}`,
-      text: [
-        "A new lead asked for a post written in their voice:",
-        "",
-        `Name: ${parsed.data.name}`,
-        `Email: ${parsed.data.email}`,
-        `LinkedIn: ${parsed.data.linkedinUrl ?? "(not provided)"}`,
-      ].join("\n"),
+      text,
+      html,
     });
   }
 
