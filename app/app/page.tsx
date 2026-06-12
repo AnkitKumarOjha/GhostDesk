@@ -9,6 +9,7 @@ import {
   nudges,
   posts,
 } from "@/db/schema";
+import { OnboardingChecklist } from "@/components/onboarding-checklist";
 import { requireWorkspace } from "@/lib/auth";
 import { hoursSince, toDateKey, weekDays } from "@/lib/calendar";
 
@@ -184,6 +185,8 @@ export default async function DashboardPage() {
 
   return (
     <div className="flex flex-col gap-8">
+      <OnboardingChecklist workspaceId={workspace.id} />
+
       <h1 className="text-2xl font-semibold">Needs attention</h1>
 
       <Section
