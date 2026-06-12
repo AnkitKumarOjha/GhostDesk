@@ -1,10 +1,15 @@
 // Founding-spots counter (TASKS_POLISH integrity rule: must read from the DB,
-// never a hardcoded marketing number). D2.4 extends this to count active
-// founding subscriptions with a 60s cache; for now it reads the source of
-// truth that exists — workspaces flagged founding.
+// never a hardcoded marketing number). Counts workspaces flagged founding —
+// the webhook sets the flag on a founding subscription going active and clears
+// it on cancel, so this is "active founding members". The count is cached 60s
+// (D2.4); the landing page is also ISR at 60s, so a purchase reflects within
+// the window.
+import { unstable_cache } from "next/cache";
 import { eq } from "drizzle-orm";
 import { getDb } from "@/db";
 import { workspaces } from "@/db/schema";
+
+export const FOUNDING_CACHE_TAG = "founding-spots";
 
 export function foundingLimit(
   env: Record<string, string | undefined> = process.env,
@@ -13,8 +18,18 @@ export function foundingLimit(
   return Number.isFinite(parsed) && parsed > 0 ? Math.floor(parsed) : 20;
 }
 
-export async function foundingClaimedCount(): Promise<number> {
+async function countFoundingWorkspaces(): Promise<number> {
   return getDb().$count(workspaces, eq(workspaces.founding, true));
+}
+
+const cachedFoundingCount = unstable_cache(
+  countFoundingWorkspaces,
+  ["founding-claimed-count"],
+  { revalidate: 60, tags: [FOUNDING_CACHE_TAG] },
+);
+
+export async function foundingClaimedCount(): Promise<number> {
+  return cachedFoundingCount();
 }
 
 export interface FoundingStatus {

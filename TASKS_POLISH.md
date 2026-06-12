@@ -62,7 +62,7 @@ Integrity rules for this milestone (non-negotiable):
       cancelled/expired) → subscriptions table + workspace.plan/founding;
       raw payloads into new payment_events table (migration). Unit tests with
       recorded fixture payloads.
-- [ ] D2.4 Founding spots: FOUNDING_LIMIT=20 env; counter on landing =
+- [x] D2.4 Founding spots: FOUNDING_LIMIT=20 env; counter on landing =
       limit minus active founding subs (cached 60s). At limit, founding card
       flips to "Founding round closed — join Studio" automatically.
 - [ ] D2.5 Manage billing: settings link to Dodo customer portal if available,
