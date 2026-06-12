@@ -28,9 +28,14 @@ import {
 export default async function SettingsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ saved?: string; error?: string }>;
+  searchParams: Promise<{ saved?: string; error?: string; billing?: string }>;
 }) {
-  const { saved, error } = await searchParams;
+  const { saved, error, billing } = await searchParams;
+  const billingNotice: Record<string, string> = {
+    cancelled: "Checkout cancelled — no charge was made.",
+    manual: "Online checkout isn't set up yet. Email us to upgrade.",
+    error: "Couldn't start checkout. Please try again in a moment.",
+  };
   const { user, workspace } = await requireWorkspace();
   const studio = hasStudioFeatures(workspace.plan, workspace.founding);
   const aiConfig = getAiConfig();
@@ -104,6 +109,19 @@ export default async function SettingsPage({
           )}
         </CardContent>
       </Card>
+
+      {billing && billingNotice[billing] && (
+        <p
+          className={
+            billing === "cancelled"
+              ? "text-sm text-muted-foreground"
+              : "text-sm text-destructive"
+          }
+          role="status"
+        >
+          {billingNotice[billing]}
+        </p>
+      )}
 
       <Card>
         <CardHeader>

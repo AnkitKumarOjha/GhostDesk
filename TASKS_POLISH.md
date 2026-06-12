@@ -54,7 +54,7 @@ Integrity rules for this milestone (non-negotiable):
       Env: DODO_API_KEY, DODO_WEBHOOK_SECRET, DODO_PRODUCT_SOLO,
       DODO_PRODUCT_STUDIO, DODO_PRODUCT_FOUNDING, DODO_MODE=test|live.
       Read the official Dodo docs/SDK; do not invent endpoint shapes.
-- [ ] D2.2 Checkout: pricing cards → Dodo checkout (Solo monthly, Studio
+- [x] D2.2 Checkout: pricing cards → Dodo checkout (Solo monthly, Studio
       monthly, Founding yearly) with workspace id in metadata; success/cancel
       routes; success page triggers a welcome state, not just a redirect.
 - [ ] D2.3 Webhooks: signature-verified handler; idempotency by event id; map

@@ -19,9 +19,10 @@ const errorMessages: Record<string, string> = {
 export default async function LoginPage({
   searchParams,
 }: {
-  searchParams: Promise<{ sent?: string; error?: string }>;
+  searchParams: Promise<{ sent?: string; error?: string; next?: string }>;
 }) {
-  const { sent, error } = await searchParams;
+  const { sent, error, next } = await searchParams;
+  const safeNext = next && next.startsWith("/") && !next.startsWith("//") ? next : null;
 
   return (
     <main className="flex flex-1 items-center justify-center p-6">
@@ -40,6 +41,7 @@ export default async function LoginPage({
             </p>
           ) : (
             <form action={sendMagicLink} className="flex flex-col gap-4">
+              {safeNext && <input type="hidden" name="next" value={safeNext} />}
               {error && (
                 <p className="text-sm text-destructive" role="alert">
                   {errorMessages[error] ?? "Something went wrong. Try again."}

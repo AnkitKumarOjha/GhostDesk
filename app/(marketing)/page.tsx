@@ -130,7 +130,7 @@ export default async function LandingPage() {
       features:
         "Up to 5 clients · voice engine · approval links + nudges · pipeline & calendar",
       cta: "Start Solo",
-      href: "/login?plan=solo",
+      href: "/checkout?plan=solo",
     },
     {
       name: "Studio",
@@ -139,7 +139,7 @@ export default async function LandingPage() {
       features:
         "Unlimited clients · everything in Solo · white-label approval pages & reports · your logo, your colors",
       cta: "Start Studio",
-      href: "/login?plan=studio",
+      href: "/checkout?plan=studio",
     },
     {
       name: "Founding",
@@ -148,7 +148,7 @@ export default async function LandingPage() {
       features:
         "Everything in Studio · price locked forever · voice profiles set up with you personally · direct line on the roadmap",
       cta: founding.soldOut ? "Founding round closed — join Studio" : "Claim a founding spot",
-      href: founding.soldOut ? "/login?plan=studio" : "/login?plan=founding",
+      href: founding.soldOut ? "/checkout?plan=studio" : "/checkout?plan=founding",
       highlighted: true,
       badge: founding.soldOut ? "Sold out" : `${founding.left} of ${founding.limit} left`,
       soldOut: founding.soldOut,
