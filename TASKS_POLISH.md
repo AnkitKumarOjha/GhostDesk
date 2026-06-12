@@ -84,7 +84,7 @@ Integrity rules for this milestone (non-negotiable):
 
 ## D4 — Notifications & completion feedback
 
-- [ ] D4.1 Toast system (success/error/info) wired to EVERY mutation: saves,
+- [x] D4.1 Toast system (success/error/info) wired to EVERY mutation: saves,
       sends, status moves, copies ("Copied — paste into LinkedIn"), settings.
       Errors are specific and human, never raw exceptions.
 - [ ] D4.2 In-app notification center (bell + unread badge): approval decided,

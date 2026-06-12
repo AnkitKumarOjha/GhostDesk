@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Check, Copy } from "lucide-react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 
 /** Copies the given text verbatim (e.g. approval link URLs). */
@@ -17,6 +18,7 @@ export function CopyTextButton({
   async function handleCopy() {
     await navigator.clipboard.writeText(text);
     setCopied(true);
+    toast.success("Link copied");
     setTimeout(() => setCopied(false), 2000);
   }
 

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Check, Copy } from "lucide-react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { copyPostText } from "@/lib/post-text";
 
@@ -17,6 +18,7 @@ export function CopyPostButton({
   async function handleCopy() {
     await navigator.clipboard.writeText(copyPostText(text));
     setCopied(true);
+    toast.success("Copied — paste into LinkedIn");
     setTimeout(() => setCopied(false), 2000);
   }
 

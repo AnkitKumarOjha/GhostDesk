@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { AppToaster } from "@/components/app-toaster";
 import { Button } from "@/components/ui/button";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { ensureUserAndWorkspace } from "@/lib/workspace";
@@ -71,6 +72,7 @@ export default async function AppLayout({
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6">
         {children}
       </main>
+      <AppToaster />
     </div>
   );
 }
