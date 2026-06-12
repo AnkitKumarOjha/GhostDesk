@@ -79,6 +79,8 @@ export async function runNudgeSweep(now: Date = new Date()) {
     const approvalUrl = `${process.env.APP_URL ?? "http://localhost:3000"}/approve/${link.token}`;
     const result = await sendEmail({
       to: client.email,
+      workspaceId: workspace.id,
+      kind: "nudge",
       subject: `Reminder: a post is waiting for your review`,
       text: [
         `Hi ${client.name},`,

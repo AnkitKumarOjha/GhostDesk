@@ -397,6 +397,8 @@ export async function sendForApprovalAction(postId: string) {
   if (client.email) {
     const result = await sendEmail({
       to: client.email,
+      workspaceId: workspace.id,
+      kind: "approval_link",
       subject: `${client.name}, a post is ready for your review`,
       text: [
         `Hi ${client.name},`,

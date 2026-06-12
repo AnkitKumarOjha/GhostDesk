@@ -136,7 +136,7 @@ SPEC.md is the source of truth · never violate CLAUDE.md guardrails.
       a decided approval, metrics, one report month.
 - [x] C11. Pass over error/empty/loading states everywhere; a11y check on the
       approval page (labels, focus order, contrast).
-- [ ] C12. Security pass: zod on all inputs, rate limits verified, per-workspace
+- [x] C12. Security pass: zod on all inputs, rate limits verified, per-workspace
       daily email cap, no token in any log line. (SPEC §8)
 - [ ] C13. Deploy hardening: crons live in vercel.json, env checklist in README,
       production smoke-test script.

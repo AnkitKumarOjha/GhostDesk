@@ -24,6 +24,7 @@ describe("EVENT_NAMES", () => {
       "plan_changed",
       "churn_reason",
       "ai_call",
+      "email_sent",
     ]);
   });
 });

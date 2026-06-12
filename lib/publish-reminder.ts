@@ -48,6 +48,8 @@ export async function runPublishReminderSweep(now: Date = new Date()) {
 
     const result = await sendEmail({
       to: ownerEmail,
+      workspaceId: workspaceRows[0].workspace.id,
+      kind: "publish_reminder",
       subject: `${workspaceRows.length} post${workspaceRows.length > 1 ? "s" : ""} to publish today`,
       text: [
         "Good morning! These approved posts are scheduled for today:",

@@ -149,6 +149,8 @@ export async function decideAction(token: string, formData: FormData) {
     const postUrl = `${process.env.APP_URL ?? "http://localhost:3000"}/app/posts/${context.post.id}`;
     await sendEmail({
       to: context.ownerEmail,
+      workspaceId: context.workspace.id,
+      kind: "decision_notification",
       subject:
         decision === "approved"
           ? `✅ ${context.client.name} approved a post`
