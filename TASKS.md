@@ -130,7 +130,7 @@ SPEC.md is the source of truth · never violate CLAUDE.md guardrails.
       own phone" step; activation logic = first link to email ≠ user's own.
 - [x] C8. /admin (ADMIN_EMAILS-gated): activation rate, approved posts/week,
       median time-to-approval, edits-per-draft trend. (SPEC §4.16)
-- [ ] C9. Settings per SPEC §4.17 incl. JSON export of own workspace + delete
+- [x] C9. Settings per SPEC §4.17 incl. JSON export of own workspace + delete
       account; per-client nudge toggle lives here too.
 - [ ] C10. Seed script: demo workspace with 2 clients, posts in every status,
       a decided approval, metrics, one report month.

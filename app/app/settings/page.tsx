@@ -10,10 +10,21 @@ import {
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { asc, eq } from "drizzle-orm";
+import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
+import { getDb } from "@/db";
+import { clients } from "@/db/schema";
+import { getAiConfig } from "@/lib/ai";
 import { requireWorkspace } from "@/lib/auth";
 import { getBillingProvider } from "@/lib/billing";
 import { hasStudioFeatures } from "@/lib/plan";
-import { saveBrandingAction } from "./actions";
+import {
+  deleteAccountAction,
+  saveBrandingAction,
+  toggleClientNudgesAction,
+  updateWorkspaceNameAction,
+} from "./actions";
 
 export default async function SettingsPage({
   searchParams,
@@ -23,6 +34,12 @@ export default async function SettingsPage({
   const { saved, error } = await searchParams;
   const { user, workspace } = await requireWorkspace();
   const studio = hasStudioFeatures(workspace.plan, workspace.founding);
+  const aiConfig = getAiConfig();
+  const workspaceClients = await getDb().query.clients.findMany({
+    where: eq(clients.workspaceId, workspace.id),
+    orderBy: [asc(clients.name)],
+    columns: { id: true, name: true, status: true, nudgesEnabled: true },
+  });
   const upgradeUrl = studio
     ? null
     : getBillingProvider().checkoutUrl({
@@ -60,6 +77,38 @@ export default async function SettingsPage({
           {decodeURIComponent(error)}
         </p>
       )}
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Profile & workspace</CardTitle>
+          <CardDescription>Signed in as {user.email}.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <form
+            action={updateWorkspaceNameAction}
+            className="flex max-w-md items-end gap-2"
+          >
+            <div className="flex flex-1 flex-col gap-2">
+              <Label htmlFor="workspace-name">Workspace name</Label>
+              <Input
+                id="workspace-name"
+                name="name"
+                required
+                maxLength={200}
+                defaultValue={workspace.name}
+              />
+            </div>
+            <SubmitButton variant="outline" pendingLabel="Saving…">
+              Save
+            </SubmitButton>
+          </form>
+          {error === "bad-name" && (
+            <p className="mt-2 text-sm text-destructive" role="alert">
+              Workspace name can&apos;t be empty.
+            </p>
+          )}
+        </CardContent>
+      </Card>
 
       <Card>
         <CardHeader>
@@ -168,6 +217,128 @@ export default async function SettingsPage({
               your clients see.
             </p>
           )}
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Approval reminders per client</CardTitle>
+          <CardDescription>
+            Automatic 24h/48h nudges; pause them for clients who dislike
+            reminders.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          {workspaceClients.length === 0 ? (
+            <p className="text-sm text-muted-foreground">No clients yet.</p>
+          ) : (
+            <ul className="flex max-w-md flex-col gap-2">
+              {workspaceClients.map((client) => {
+                const toggle = toggleClientNudgesAction.bind(null, client.id);
+                return (
+                  <li
+                    key={client.id}
+                    className="flex items-center justify-between gap-2 text-sm"
+                  >
+                    <span>
+                      {client.name}
+                      {client.status !== "active" && (
+                        <span className="ml-2 text-xs text-muted-foreground">
+                          ({client.status})
+                        </span>
+                      )}
+                    </span>
+                    <form action={toggle}>
+                      <SubmitButton variant="outline" size="sm">
+                        {client.nudgesEnabled ? "Pause nudges" : "Resume nudges"}
+                      </SubmitButton>
+                    </form>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>AI model</CardTitle>
+          <CardDescription>
+            Configured via environment variables — read-only here.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <dl className="grid max-w-md gap-x-8 gap-y-1 text-sm sm:grid-cols-2">
+            <dt className="text-muted-foreground">Provider</dt>
+            <dd>{aiConfig.provider}</dd>
+            <dt className="text-muted-foreground">Draft model</dt>
+            <dd>{aiConfig.models.draft}</dd>
+            <dt className="text-muted-foreground">Critique model</dt>
+            <dd>{aiConfig.models.critique}</dd>
+            <dt className="text-muted-foreground">Extract model</dt>
+            <dd>{aiConfig.models.extract}</dd>
+            <dt className="text-muted-foreground">Fallback</dt>
+            <dd>
+              {aiConfig.fallback
+                ? `${aiConfig.fallback.provider} / ${aiConfig.fallback.model}`
+                : "none"}
+            </dd>
+          </dl>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Your data</CardTitle>
+          <CardDescription>
+            Download everything in this workspace as JSON. Live approval and
+            share tokens are redacted.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <Button asChild variant="outline">
+            <a href="/app/settings/export" download>
+              Download JSON export
+            </a>
+          </Button>
+        </CardContent>
+      </Card>
+
+      <Card className="border-destructive/50">
+        <CardHeader>
+          <CardTitle>Delete account</CardTitle>
+          <CardDescription>
+            Permanently removes your workspace, clients, posts, approvals, and
+            sign-in. There is no undo — export your data first.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          {error === "confirm-delete" && (
+            <p className="mb-2 text-sm text-destructive" role="alert">
+              Tick the confirmation box to delete your account.
+            </p>
+          )}
+          <form
+            action={deleteAccountAction}
+            className="flex max-w-md flex-col gap-3"
+          >
+            <Textarea
+              name="churnReason"
+              rows={2}
+              maxLength={2000}
+              placeholder="Optional: why are you leaving? It genuinely helps."
+            />
+            <label className="flex items-center gap-2 text-sm">
+              <input type="checkbox" name="confirm" className="size-4" />
+              I understand this deletes everything permanently.
+            </label>
+            <div>
+              <SubmitButton variant="destructive" pendingLabel="Deleting…">
+                Delete my account
+              </SubmitButton>
+            </div>
+          </form>
         </CardContent>
       </Card>
     </div>
