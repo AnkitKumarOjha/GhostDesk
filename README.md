@@ -47,6 +47,18 @@ npm run dev            # http://localhost:3000
    - Authentication → Email Templates → Magic Link: for server-side auth,
      change the link to
      `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email&next=/app`.
+   - **Sign-in methods** — three converge on the same workspace (linked by
+     verified email, so no duplicates):
+     - *Magic link* and *email + password* work out of the box. Email
+       confirmation and password-reset emails are sent through Resend with the
+       app's branded layout (via the service-role `generateLink`), so keep
+       `SUPABASE_SERVICE_ROLE_KEY` set.
+     - *Google* — Authentication → Providers → Google → enable, and paste your
+       `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET`. In Google Cloud Console
+       (APIs & Services → Credentials → OAuth client), set the authorized
+       redirect URI to `https://<project-ref>.supabase.co/auth/v1/callback`.
+       Add `http://localhost:3000/auth/confirm` and
+       `https://<your-app>/auth/confirm` to Supabase's Redirect URLs.
 2. **Resend** — create an API key at [resend.com](https://resend.com) (free
    tier), verify your sending domain, set `RESEND_API_KEY`.
 3. **AI** — get a free-tier Gemini API key (`GEMINI_API_KEY`); optionally a

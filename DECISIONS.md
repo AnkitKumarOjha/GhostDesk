@@ -104,3 +104,16 @@
   dedupe by id and store raw payloads (D2.3). Founding = the founding product →
   Studio features + founding flag; product→plan mapping lives in lib/billing/
   config.ts. Only lib/billing/dodo.ts imports the Dodo SDK. (D2.1)
+
+- **Auth bootstrap links by verified email** (Task 1). `ensureUserAndWorkspace`
+  now looks up an existing user by email first and reuses that account +
+  workspace, so signing in with Google, magic link, or email+password under one
+  email never creates duplicate workspaces — even if Supabase issues distinct
+  auth ids per provider. Refactored behind a `WorkspaceStore` interface so the
+  no-duplicate logic is unit-tested without a live DB. (Task 1)
+- **Branded confirmation/reset emails via admin generateLink** (Task 1). Email
+  verification (signup) and password reset use the service-role
+  `auth.admin.generateLink` to mint the action link, then send it through the
+  existing Resend branded layout instead of Supabase's default templates.
+  Resend-of-verification uses a branded magic link (confirms + signs in).
+  Reset/resend never reveal whether an email exists. (Task 1)
