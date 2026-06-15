@@ -36,7 +36,7 @@ export default async function SettingsPage({
     manual: "Online checkout isn't set up yet. Email us to upgrade.",
     error: "Couldn't start checkout. Please try again in a moment.",
     "portal-unavailable":
-      "Couldn't open the billing portal — email support@ghostdesk.app to change or cancel.",
+      "Couldn't open the billing portal — email ankit@rightcoder.net to change or cancel.",
   };
   const { user, workspace } = await requireWorkspace();
   const studio = hasStudioFeatures(workspace.plan, workspace.founding);
@@ -177,8 +177,8 @@ export default async function SettingsPage({
             <span className="text-xs text-muted-foreground">
               Cancel or change anytime
               {hasPortal ? " from the portal" : ""}, or email{" "}
-              <a className="underline" href="mailto:support@ghostdesk.app">
-                support@ghostdesk.app
+              <a className="underline" href="mailto:ankit@rightcoder.net">
+                ankit@rightcoder.net
               </a>
               . Plan changes apply on the next billing event.
             </span>

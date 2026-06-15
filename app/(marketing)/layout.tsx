@@ -78,7 +78,7 @@ function Footer() {
               Privacy
             </Link>
             <a
-              href="mailto:support@ghostdesk.app"
+              href="mailto:ankit@rightcoder.net"
               className="text-paper/70 hover:text-paper"
             >
               Contact support

@@ -43,8 +43,8 @@ export default function TermsPage() {
         </p>
         <p>
           Questions? Email{" "}
-          <a className="text-teal underline" href="mailto:support@ghostdesk.app">
-            support@ghostdesk.app
+          <a className="text-teal underline" href="mailto:ankit@rightcoder.net">
+            ankit@rightcoder.net
           </a>
           .
         </p>

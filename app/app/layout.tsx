@@ -81,9 +81,9 @@ export default async function AppLayout({
             Need a hand?{" "}
             <a
               className="underline"
-              href="mailto:support@ghostdesk.app"
+              href="mailto:ankit@rightcoder.net"
             >
-              support@ghostdesk.app
+              ankit@rightcoder.net
             </a>
           </span>
           <span className="flex gap-3">
