@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { desc, eq, inArray } from "drizzle-orm";
 import { Badge } from "@/components/ui/badge";
 import { SubmitButton } from "@/components/submit-button";
@@ -39,6 +40,7 @@ import {
 } from "@/lib/admin-revenue";
 import { foundingLimit } from "@/lib/founding";
 import { isActivated } from "@/lib/onboarding";
+import { totalUnreadForAdmin } from "@/lib/chat";
 import {
   requireAdmin,
   setWorkspacePlanAction,
@@ -54,6 +56,7 @@ export default async function AdminPage({
 }) {
   const { saved, error } = await searchParams;
   await requireAdmin();
+  const chatUnread = await totalUnreadForAdmin();
 
   const db = getDb();
   const rows = await db.query.workspaces.findMany({
@@ -219,7 +222,20 @@ export default async function AdminPage({
 
   return (
     <main className="mx-auto flex w-full max-w-4xl flex-col gap-6 p-6">
-      <h1 className="text-2xl font-semibold">Admin</h1>
+      <div className="flex items-center justify-between">
+        <h1 className="text-2xl font-semibold">Admin</h1>
+        <Link
+          href="/admin/chat"
+          className="flex items-center gap-2 rounded-md border px-3 py-1.5 text-sm hover:bg-muted/60"
+        >
+          Support chat
+          {chatUnread > 0 && (
+            <Badge variant="destructive" className="px-1.5">
+              {chatUnread}
+            </Badge>
+          )}
+        </Link>
+      </div>
 
       <div className="flex items-center justify-between">
         <h2 className="text-lg font-semibold">Revenue</h2>

@@ -5,6 +5,7 @@ import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { and, asc, eq, inArray, ne } from "drizzle-orm";
 import { ApprovalForm } from "@/components/approve/approval-form";
+import { ChatWidget } from "@/components/chat/chat-widget";
 import {
   PreviousRounds,
   type PreviousRound,
@@ -32,8 +33,11 @@ export const metadata: Metadata = {
 
 function Shell({ children }: { children: React.ReactNode }) {
   return (
-    <main className="mx-auto flex min-h-screen w-full max-w-lg flex-col gap-5 p-4 pb-10">
+    <main className="mx-auto flex min-h-screen w-full max-w-lg flex-col gap-5 p-4 pb-28">
       {children}
+      {/* Extra bottom padding above keeps the chat FAB clear of the Approve
+          / Request-changes buttons. */}
+      <ChatWidget variant="public" />
     </main>
   );
 }

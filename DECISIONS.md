@@ -117,3 +117,18 @@
   existing Resend branded layout instead of Supabase's default templates.
   Resend-of-verification uses a branded magic link (confirms + signs in).
   Reset/resend never reveal whether an email exists. (Task 1)
+
+- **Chat uses short polling, not browser realtime** (Task 3). The chat tables
+  follow the app's server-only RLS pattern (no PostgREST policy), so a browser
+  Supabase client can't read them for `postgres_changes`. Rather than expose
+  chat via RLS, the widget and admin thread poll a server route (2.5s while
+  open) — the instruction's allowed fallback, and consistent with how all data
+  access in this app is server-side. The 20s auto-reply is posted lazily by the
+  poll endpoint (no background job): exactly one per unanswered user message
+  (a later admin/system message after it blocks a repeat). (Task 3)
+- **Visitor conversation id is the bearer** (Task 3). Logged-out chat
+  conversations (workspaceId null) are authorized by their unguessable UUID
+  alone (like approval tokens), with per-IP rate limits on the public start /
+  message / poll endpoints. Workspace conversations require the owner's session;
+  admins (ADMIN_EMAILS) may access any conversation. Admin alert emails are
+  throttled to once per conversation per 5 min via `admin_notified_at`. (Task 3)

@@ -45,6 +45,10 @@ export const approvalDecisionEnum = pgEnum("approval_decision", [
   "changes",
 ]);
 
+export const chatSenderEnum = pgEnum("chat_sender", ["user", "admin", "system"]);
+
+export const chatStatusEnum = pgEnum("chat_status", ["open", "closed"]);
+
 // Tables (SPEC §7 — complete, created once)
 
 // users.id mirrors the Supabase auth user id (set on first login, no default).
@@ -326,6 +330,37 @@ export const notifications = pgTable("notifications", {
   href: text("href"),
   meta: jsonb("meta"),
   readAt: timestamp("read_at", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+});
+
+// Live support chat (Task 3). Server-only access (no PostgREST), so RLS is
+// enabled with no policy. workspaceId is null for logged-out landing/approval
+// visitors (identified by the unguessable conversation id + captured email).
+export const chatConversations = pgTable("chat_conversations", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  workspaceId: uuid("workspace_id").references(() => workspaces.id),
+  visitorEmail: text("visitor_email"),
+  status: chatStatusEnum("status").notNull().default("open"),
+  // Throttles the admin new-message alert to once per 5 min per conversation.
+  adminNotifiedAt: timestamp("admin_notified_at", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+  lastMessageAt: timestamp("last_message_at", { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+});
+
+export const chatMessages = pgTable("chat_messages", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  conversationId: uuid("conversation_id")
+    .notNull()
+    .references(() => chatConversations.id),
+  sender: chatSenderEnum("sender").notNull(),
+  body: text("body").notNull(),
+  readByAdmin: boolean("read_by_admin").notNull().default(false),
   createdAt: timestamp("created_at", { withTimezone: true })
     .notNull()
     .defaultNow(),

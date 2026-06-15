@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ChatWidget } from "@/components/chat/chat-widget";
 import { RevealObserver } from "@/components/marketing/reveal-observer";
 
 // Marketing chrome (DESIGN BRIEF): warm paper, ink text, Inter body / Fraunces
@@ -108,6 +109,7 @@ export default function MarketingLayout({
       <main className="flex-1">{children}</main>
       <Footer />
       <RevealObserver />
+      <ChatWidget variant="public" />
     </div>
   );
 }

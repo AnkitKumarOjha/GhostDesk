@@ -29,6 +29,8 @@ const SERVER_ONLY_TABLES = new Set([
   "leads",
   "payment_events",
   "notifications",
+  "chat_conversations",
+  "chat_messages",
 ]);
 
 const tableNames = Object.values(schema)

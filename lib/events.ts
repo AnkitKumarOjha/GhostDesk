@@ -30,6 +30,10 @@ export const EVENT_NAMES = [
   "cta_click",
   "checkout_start",
   "lead_created",
+  // Support chat (Task 3).
+  "chat_started",
+  "chat_message_sent",
+  "chat_admin_replied",
 ] as const;
 
 export type EventName = (typeof EVENT_NAMES)[number];

@@ -11,7 +11,8 @@ export type NotificationType =
   | "approval_changes"
   | "nudge_sent"
   | "payment_failed"
-  | "founding_member_joined";
+  | "founding_member_joined"
+  | "chat_message";
 
 export async function createNotification(opts: {
   workspaceId: string;

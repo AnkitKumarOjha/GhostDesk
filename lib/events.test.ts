@@ -30,6 +30,9 @@ describe("EVENT_NAMES", () => {
       "cta_click",
       "checkout_start",
       "lead_created",
+      "chat_started",
+      "chat_message_sent",
+      "chat_admin_replied",
     ]);
   });
 });

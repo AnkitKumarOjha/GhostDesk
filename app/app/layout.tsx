@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { AppToaster } from "@/components/app-toaster";
+import { ChatWidget } from "@/components/chat/chat-widget";
 import { NotificationBell } from "@/components/notification-bell";
 import { Button } from "@/components/ui/button";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -99,6 +100,7 @@ export default async function AppLayout({
         </div>
       </footer>
       <AppToaster />
+      <ChatWidget variant="app" />
     </div>
   );
 }
