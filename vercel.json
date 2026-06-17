@@ -1,12 +1,8 @@
 {
   "crons": [
     {
-      "path": "/api/cron/nudge",
-      "schedule": "0 * * * *"
-    },
-    {
-      "path": "/api/cron/publish-reminder",
-      "schedule": "0 7 * * *"
+      "path": "/api/cron/run",
+      "schedule": "0 9 * * *"
     }
   ]
 }

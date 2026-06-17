@@ -68,12 +68,50 @@ npm run dev            # http://localhost:3000
    - Add every variable from `.env.example` in Project Settings → Environment
      Variables. Set `APP_URL` to the production URL and `CRON_SECRET` to a
      long random string.
-   - `vercel.json` registers the cron jobs (hourly approval nudges, morning
-     publish reminders). Cron schedules run in UTC.
+   - `vercel.json` registers **one daily cron** at `0 9 * * *` (09:00 UTC)
+     hitting `/api/cron/run`, which runs every scheduled job (approval nudges +
+     the morning publish reminder) in sequence. One daily entry keeps the free
+     Hobby plan happy (Hobby only allows daily crons). Cron schedules run in UTC.
 5. Deploy. Sign in with your email, and the first login creates your
    workspace automatically.
 6. **Smoke test** — `npm run smoke -- https://<your-app>` verifies routing,
    auth gating, token 404s, and cron protection against the live deploy.
+
+### Scheduled jobs (crons)
+
+All scheduled work runs through one idempotent dispatcher, `/api/cron/run`
+(`lib/cron.ts` → `runScheduledJobs()`). Each job is driven by elapsed-time
+checks against DB timestamps, not by an assumption about how often it runs, so
+it's safe at any cadence — once a day, hourly, or twice in a row never
+double-sends or skips. Nudges, for example, fire the 24h reminder once the
+link has been waiting ≥24h with no 24h nudge yet, and the 48h reminder likewise
+(max 2, respecting per-client/per-link toggles), catching up correctly even if
+the only run that day is at 09:00 UTC.
+
+The route is protected by `CRON_SECRET` (sent as `Authorization: Bearer
+<CRON_SECRET>`). Vercel Cron adds that header automatically.
+
+**Finer precision later (free), no code change** — point an external scheduler
+at the same route hourly:
+
+- **cron-job.org**: new cron job → URL `https://<your-app>/api/cron/run`,
+  schedule every hour, add a request header `Authorization: Bearer <CRON_SECRET>`.
+- **GitHub Actions**: a workflow on `schedule: - cron: "0 * * * *"` running
+  `curl -fsS -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}" https://<your-app>/api/cron/run`.
+
+You can keep the Vercel daily cron and add the external hourly trigger on top —
+both call the same idempotent dispatcher, so overlap is harmless.
+
+**Switching back to native Vercel hourly crons (Pro)** — on the Pro plan,
+change `vercel.json` to hourly and (optionally) split jobs back out:
+
+```json
+{ "crons": [{ "path": "/api/cron/run", "schedule": "0 * * * *" }] }
+```
+
+No application code changes — only the schedule string. The per-job routes
+`/api/cron/nudge` and `/api/cron/publish-reminder` still exist for manual or
+granular triggering.
 
 ### Production env checklist
 
