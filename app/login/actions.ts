@@ -22,6 +22,16 @@ function confirmUrl(next: string): string {
   return `${APP_URL}/auth/confirm?next=${encodeURIComponent(next)}`;
 }
 
+/**
+ * OAuth landing route. Google sign-in must come back to /auth/callback (a route
+ * handler that exchanges the code for a session) — NOT the site root, or the
+ * `?code=` gets stranded on the landing page and is never exchanged. Absolute,
+ * env-based URL so it's correct in production rather than localhost.
+ */
+function callbackUrl(next: string): string {
+  return `${APP_URL}/auth/callback?next=${encodeURIComponent(next)}`;
+}
+
 function withNext(path: string, next: string): string {
   return next !== "/app" ? `${path}&next=${encodeURIComponent(next)}` : path;
 }
@@ -100,7 +110,7 @@ export async function signInWithGoogle(formData: FormData) {
   const supabase = await createSupabaseServerClient();
   const { data, error } = await supabase.auth.signInWithOAuth({
     provider: "google",
-    options: { redirectTo: confirmUrl(next) },
+    options: { redirectTo: callbackUrl(next) },
   });
   if (error || !data?.url) {
     redirect(withNext("/login?error=google", next));

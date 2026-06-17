@@ -11,6 +11,7 @@ const errorMessages: Record<string, string> = {
   "send-failed": "Couldn't send the magic link. Please try again.",
   auth: "That link is invalid or has expired. Request a new one.",
   google: "Couldn't start Google sign-in. Please try again.",
+  oauth: "Google sign-in didn't complete. Please try again.",
   "bad-credentials": "Wrong email or password. Try again or reset it.",
   "reset-expired": "Your reset link expired — request a new one below.",
 };

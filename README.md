@@ -42,8 +42,20 @@ npm run dev            # http://localhost:3000
    - Project Settings → Database: copy the **pooled** connection string
      (port 6543) as `DATABASE_URL`.
    - Run migrations: `DATABASE_URL=... npx drizzle-kit migrate`.
-   - Authentication → URL Configuration: set Site URL to your app URL and add
-     `https://<your-app>/auth/confirm` to Redirect URLs.
+   - **Authentication → URL Configuration** (do this exactly — a missing
+     Redirect URL is why OAuth bounces back to the landing page with a stranded
+     `?code=`). For the production deploy at `ghostdesk.rightcoder.net`:
+     - **Site URL**: `https://ghostdesk.rightcoder.net`
+     - **Redirect URLs** (add all four):
+       - `https://ghostdesk.rightcoder.net/auth/callback`  ← Google OAuth lands here
+       - `https://ghostdesk.rightcoder.net/auth/confirm`  ← magic-link / email-confirm / password-reset links
+       - `http://localhost:3000/auth/callback`  ← local dev
+       - `http://localhost:3000/auth/confirm`  ← local dev
+
+     If a `redirectTo` isn't on this allowlist, Supabase silently falls back to
+     the Site URL — which is exactly the bug where the code never gets
+     exchanged. Both routes run the same handler (exchange code → bootstrap
+     workspace → redirect to `/app`).
    - Authentication → Email Templates → Magic Link: for server-side auth,
      change the link to
      `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email&next=/app`.
@@ -54,11 +66,16 @@ npm run dev            # http://localhost:3000
        app's branded layout (via the service-role `generateLink`), so keep
        `SUPABASE_SERVICE_ROLE_KEY` set.
      - *Google* — Authentication → Providers → Google → enable, and paste your
-       `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET`. In Google Cloud Console
-       (APIs & Services → Credentials → OAuth client), set the authorized
-       redirect URI to `https://<project-ref>.supabase.co/auth/v1/callback`.
-       Add `http://localhost:3000/auth/confirm` and
-       `https://<your-app>/auth/confirm` to Supabase's Redirect URLs.
+       `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET`. **Two different callback
+       URLs are involved — this is the easy thing to get backwards:**
+       - In **Google Cloud Console** (APIs & Services → Credentials → OAuth
+         client → *Authorized redirect URIs*), use **Supabase's** callback, not
+         our app: `https://<project-ref>.supabase.co/auth/v1/callback`. Google
+         redirects to Supabase here.
+       - In **Supabase** (the Redirect URLs above), our app's
+         `…/auth/callback` is what Supabase redirects to afterward. Do **not**
+         put our `/auth/callback` in Google, and do **not** put Supabase's
+         `/auth/v1/callback` in Supabase's Redirect URLs.
 2. **Resend** — create an API key at [resend.com](https://resend.com) (free
    tier), verify your sending domain, set `RESEND_API_KEY`.
 3. **AI** — get a free-tier Gemini API key (`GEMINI_API_KEY`); optionally a
