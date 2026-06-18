@@ -149,10 +149,12 @@ webhooks run through Dodo; keep `DODO_MODE=test` until launch:
 
 - [ ] `DODO_API_KEY`, `DODO_WEBHOOK_SECRET`
 - [ ] `DODO_PRODUCT_SOLO`, `DODO_PRODUCT_STUDIO`, `DODO_PRODUCT_FOUNDING`
+- [ ] `DODO_LINK_SOLO`, `DODO_LINK_STUDIO`, `DODO_LINK_FOUNDING` — hosted links
 - [ ] `DODO_MODE` (`test` | `live`)
 - [ ] `FOUNDING_LIMIT` — total founding seats (default 20)
 
-Point the Dodo webhook at `https://<your-app>/api/billing/webhook`.
+See **Checkout (Dodo Payments)** below for the dashboard setup that pairs with
+these vars.
 
 Optional:
 
@@ -160,6 +162,33 @@ Optional:
 - [ ] `EMAIL_FROM` — verified sender; defaults to Resend's sandbox
 - [ ] `EMAIL_DAILY_CAP` — per-workspace daily email cap (default 100)
 - [ ] `PAYMENT_LINK_STUDIO` / `PAYMENT_LINK_SOLO` — manual billing fallback links
+
+### Checkout (Dodo Payments)
+
+Checkout uses Dodo **hosted static payment links** (one per plan), and the
+**webhook is the source of truth** for upgrades — the redirect is never trusted
+as proof of payment.
+
+1. **Static links** — in Dodo → Products, copy each product's payment link into
+   `DODO_LINK_SOLO` / `DODO_LINK_STUDIO` / `DODO_LINK_FOUNDING`. Each plan's CTA
+   (`/checkout?plan=…`) appends, per Dodo's static-link spec:
+   - `redirect_url` → `${APP_URL}/checkout/success?plan=<plan>`
+   - `metadata_workspace_id` + `metadata_user_email` (logged-in buyers), and the
+     `email` prefill. Logged-out landing buyers carry no workspace id — the
+     webhook records those as *unclaimed* and reconciles on the buyer's next
+     login by email.
+   - The product id in each link **must** match the matching `DODO_PRODUCT_*`,
+     since the webhook maps the payload's `product_id` back to a plan.
+2. **Return URL** — if your Dodo account whitelists return URLs, add
+   `${APP_URL}/checkout/success` (and `http://localhost:3000/checkout/success`
+   for local testing).
+3. **Webhook** — register `${APP_URL}/api/billing/webhook` in Dodo (Developer →
+   Webhooks) and put its signing secret in `DODO_WEBHOOK_SECRET`. It handles
+   `subscription.active`/`renewed` (grant), `cancelled`/`expired`/`failed`
+   (downgrade to Solo, clear founding), and `payment.failed` (notify).
+4. **Stay in test mode** — keep `DODO_MODE=test` until Human Gate D passes; flip
+   to `live` (with live keys + live links) only after the test-mode run is
+   verified end to end.
 
 ### Backups (runbook)
 
