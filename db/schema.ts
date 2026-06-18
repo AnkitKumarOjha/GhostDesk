@@ -13,7 +13,13 @@ import {
 
 // Enums
 
-export const planEnum = pgEnum("plan", ["solo", "studio"]);
+// "free" is the unpaid signup default (added in migration 0013). The column
+// default stays "solo" for historical reasons, but the bootstrap always sets
+// plan explicitly to "free" — Postgres forbids using a freshly-added enum value
+// (SET DEFAULT/UPDATE) in the same transaction that adds it, and drizzle runs
+// all pending migrations in one transaction, so the default/backfill live in a
+// separate one-off step (scripts/backfill-free-plan.ts). See DECISIONS.md.
+export const planEnum = pgEnum("plan", ["free", "solo", "studio"]);
 
 export const clientStatusEnum = pgEnum("client_status", [
   "active",

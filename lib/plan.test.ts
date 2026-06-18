@@ -4,9 +4,42 @@ import { describe, expect, it } from "vitest";
 import {
   canCreateClient,
   hasStudioFeatures,
-  SOLO_CLIENT_LIMIT,
+  PLAN_CONFIG,
   workspaceBranding,
 } from "./plan";
+
+const SOLO_CLIENT_LIMIT = PLAN_CONFIG.solo.clientLimit;
+
+describe("plan config (single source of truth)", () => {
+  it("Free: 1 client, no white-label, no auto-nudges", () => {
+    expect(PLAN_CONFIG.free).toEqual({
+      label: "Free",
+      clientLimit: 1,
+      whiteLabel: false,
+      autoNudges: false,
+    });
+  });
+});
+
+describe("canCreateClient — Free", () => {
+  it("allows the first client", () => {
+    expect(
+      canCreateClient({ plan: "free", founding: false, currentClientCount: 0 })
+        .allowed,
+    ).toBe(true);
+  });
+
+  it("blocks the second client with an upgrade prompt", () => {
+    const result = canCreateClient({
+      plan: "free",
+      founding: false,
+      currentClientCount: 1,
+    });
+    expect(result.allowed).toBe(false);
+    expect(result.reason).toMatch(/Free plan/);
+    expect(result.reason).toMatch(/Upgrade/);
+  });
+});
 
 describe("canCreateClient", () => {
   it("allows solo below the limit", () => {
@@ -79,7 +112,10 @@ describe("hasStudioFeatures", () => {
 describe("workspaceBranding (white-label gating, SPEC §3)", () => {
   const stored = { logoUrl: "https://x/logo.png", accentColor: "#112233" };
 
-  it("IGNORES stored branding fields for Solo, even when set", () => {
+  it("IGNORES stored branding fields for Free and Solo, even when set", () => {
+    expect(
+      workspaceBranding({ plan: "free", founding: false, ...stored }),
+    ).toBeNull();
     expect(
       workspaceBranding({ plan: "solo", founding: false, ...stored }),
     ).toBeNull();

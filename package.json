@@ -12,6 +12,7 @@
     "eval": "vitest run --config evals/vitest.config.ts",
     "seed": "tsx scripts/seed.ts",
     "smoke": "tsx scripts/smoke.ts",
+    "backfill:free": "tsx scripts/backfill-free-plan.ts",
     "backup": "bash scripts/backup.sh"
   },
   "dependencies": {

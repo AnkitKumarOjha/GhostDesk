@@ -45,14 +45,15 @@ const drizzleStore: WorkspaceStore = {
     );
   },
   async createWorkspace(ownerUserId, name) {
+    // New workspaces start on the unpaid Free plan (NOT Solo, which is paid).
     const [workspace] = await getDb()
       .insert(workspaces)
-      .values({ ownerUserId, name, plan: "solo", founding: false })
+      .values({ ownerUserId, name, plan: "free", founding: false })
       .returning();
     return workspace;
   },
   async onWorkspaceCreated(workspaceId) {
-    await logEvent("signup", { workspaceId });
+    await logEvent("signup", { workspaceId, meta: { plan: "free" } });
   },
 };
 

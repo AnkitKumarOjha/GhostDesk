@@ -132,3 +132,15 @@
   message / poll endpoints. Workspace conversations require the owner's session;
   admins (ADMIN_EMAILS) may access any conversation. Admin alert emails are
   throttled to once per conversation per 5 min via `admin_notified_at`. (Task 3)
+- **Free plan rollout splits the enum add from its use.** Postgres forbids using
+  a freshly-added enum value (`SET DEFAULT`/`UPDATE` with it) in the same
+  transaction that runs `ALTER TYPE ... ADD VALUE`, and drizzle's migrator runs
+  all pending migrations inside one transaction. So migration 0013 only adds the
+  `free` value; setting the `workspaces.plan` default to `free` and backfilling
+  unpaid ex-Solo workspaces happen in a separate one-off step,
+  `scripts/backfill-free-plan.ts` (`npm run backfill:free`), run once after
+  migrate. The schema keeps `.default("solo")` so drizzle's snapshot stays
+  consistent (no migration sets the default); the bootstrap always writes
+  `plan: "free"` explicitly, so the column default is just a safety net the
+  backfill upgrades to `free`. Cancelled subscriptions now drop to `free`, not
+  Solo. (Free-plan task)

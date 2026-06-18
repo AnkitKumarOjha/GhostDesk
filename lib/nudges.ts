@@ -5,6 +5,7 @@ import { sendEmail } from "@/lib/email";
 import { renderEmail } from "@/lib/email-templates";
 import { logEvent } from "@/lib/events";
 import { createNotification } from "@/lib/notifications";
+import { effectivePlanConfig } from "@/lib/plan";
 
 // Reminders at 24h and 48h after send; never more than 2. (SPEC §4.11)
 export const NUDGE_SCHEDULE_HOURS = [24, 48] as const;
@@ -71,6 +72,10 @@ export async function runNudgeSweep(now: Date = new Date()) {
 
   for (const { link, client, workspace } of candidates) {
     if (!client.email) continue;
+    // Auto-nudges are a paid-plan feature — skip Free workspaces (plan-config).
+    if (!effectivePlanConfig(workspace.plan, workspace.founding).autoNudges) {
+      continue;
+    }
     const due = nudgeDue({
       linkCreatedAt: link.createdAt,
       nudgesSent: sentCountByLink.get(link.id) ?? 0,
