@@ -2,8 +2,10 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { AppToaster } from "@/components/app-toaster";
 import { ChatWidget } from "@/components/chat/chat-widget";
+import { FreePlanBanner } from "@/components/free-plan-banner";
 import { NotificationBell } from "@/components/notification-bell";
 import { Button } from "@/components/ui/button";
+import { hasStudioFeatures } from "@/lib/plan";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { ensureUserAndWorkspace } from "@/lib/workspace";
 import { signOut } from "@/app/login/actions";
@@ -39,6 +41,11 @@ export default async function AppLayout({
         : null,
   });
 
+  // Show the upgrade nudge only on the unpaid Free plan.
+  const onFree =
+    workspace.plan === "free" &&
+    !hasStudioFeatures(workspace.plan, workspace.founding);
+
   return (
     <div className="flex min-h-screen flex-col">
       <header className="border-b">
@@ -72,6 +79,7 @@ export default async function AppLayout({
           </div>
         </div>
       </header>
+      {onFree && <FreePlanBanner />}
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6">
         {children}
       </main>

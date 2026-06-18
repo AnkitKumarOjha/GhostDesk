@@ -46,6 +46,22 @@ export function planLabel(plan: Plan, founding: boolean): string {
 }
 
 /**
+ * One-line "what's included", derived from the gating config so settings and
+ * marketing copy never drift from what's actually enforced.
+ */
+export function planIncludesSummary(plan: Plan, founding: boolean): string {
+  const config = effectivePlanConfig(plan, founding);
+  const clients =
+    config.clientLimit === Infinity
+      ? "Unlimited clients"
+      : `${config.clientLimit} client${config.clientLimit === 1 ? "" : "s"}`;
+  const parts = [clients, "voice engine + drafting", "approval links"];
+  if (config.autoNudges) parts.push("auto-nudges");
+  if (config.whiteLabel) parts.push("white-label");
+  return parts.join(" · ");
+}
+
+/**
  * The single white-label gate for client-facing pages: returns the branding
  * fields for plans that include white-label (Studio/Founding) and null
  * otherwise — stored values are IGNORED, not just hidden, on Free/Solo (SPEC §3).

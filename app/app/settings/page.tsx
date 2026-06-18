@@ -17,7 +17,12 @@ import { getDb } from "@/db";
 import { clients, subscriptions } from "@/db/schema";
 import { getAiConfig } from "@/lib/ai";
 import { requireWorkspace } from "@/lib/auth";
-import { hasStudioFeatures } from "@/lib/plan";
+import { getFoundingStatus } from "@/lib/founding";
+import {
+  hasStudioFeatures,
+  planIncludesSummary,
+  planLabel,
+} from "@/lib/plan";
 import {
   deleteAccountAction,
   saveBrandingAction,
@@ -46,8 +51,45 @@ export default async function SettingsPage({
     orderBy: [asc(clients.name)],
     columns: { id: true, name: true, status: true, nudgesEnabled: true },
   });
-  // Authed users go straight to checkout (workspace id rides in metadata).
-  const upgradeUrl = studio ? null : "/checkout?plan=studio";
+  // Upgrade offers: tiers above the current plan, each going straight to
+  // checkout (workspace id rides in metadata). Founding is offered to any
+  // non-Studio plan while spots remain (it grants Studio at a locked price).
+  const founding = await getFoundingStatus();
+  type Offer = {
+    plan: "solo" | "studio" | "founding";
+    label: string;
+    price: string;
+    includes: string;
+  };
+  const rank: Record<string, number> = { free: 0, solo: 1, studio: 2 };
+  const allOffers: Offer[] = [
+    {
+      plan: "solo",
+      label: "Solo",
+      price: "$49/mo",
+      includes: planIncludesSummary("solo", false),
+    },
+    {
+      plan: "studio",
+      label: "Studio",
+      price: "$119/mo",
+      includes: planIncludesSummary("studio", false),
+    },
+  ];
+  if (!founding.soldOut) {
+    allOffers.push({
+      plan: "founding",
+      label: "Founding",
+      price: "$290/yr",
+      includes: "Studio features · price locked forever",
+    });
+  }
+  const offers: Offer[] = studio
+    ? []
+    : allOffers.filter(
+        (o) => o.plan === "founding" || rank[o.plan] > rank[workspace.plan],
+      );
+
   // Active paid subscription → offer the self-service portal (D2.5).
   const subscription = await getDb().query.subscriptions.findFirst({
     where: and(
@@ -63,7 +105,7 @@ export default async function SettingsPage({
       <div className="flex flex-wrap items-center gap-3">
         <h1 className="text-2xl font-semibold">Settings</h1>
         <Badge variant="outline">
-          {workspace.founding ? "Founding" : workspace.plan}
+          {planLabel(workspace.plan, workspace.founding)}
         </Badge>
       </div>
 
@@ -135,40 +177,52 @@ export default async function SettingsPage({
 
       <Card>
         <CardHeader>
-          <CardTitle>Billing</CardTitle>
+          <CardTitle>Plan & billing</CardTitle>
           <CardDescription>
             {workspace.founding
               ? "Founding account — Studio features, price locked."
-              : `You're on the ${workspace.plan} plan.`}
+              : `You're on the ${planLabel(workspace.plan, false)} plan.`}
           </CardDescription>
         </CardHeader>
-        <CardContent className="flex flex-col gap-2 text-sm">
-          {studio ? (
-            <p className="text-muted-foreground">
-              Studio: unlimited clients, white-label approval pages and
-              reports.
-            </p>
-          ) : upgradeUrl ? (
-            <p>
-              Solo includes up to 5 clients.{" "}
-              <a
-                href={upgradeUrl}
-                target="_blank"
-                rel="noreferrer"
-                className="underline"
-              >
-                Upgrade to Studio
-              </a>{" "}
-              — after paying, your plan is activated within a day (manual for
-              now).
-            </p>
+        <CardContent className="flex flex-col gap-4 text-sm">
+          <p className="text-muted-foreground">
+            Includes: {planIncludesSummary(workspace.plan, workspace.founding)}.
+          </p>
+
+          {offers.length > 0 ? (
+            <div className="flex flex-col gap-2">
+              <p className="font-medium">Upgrade</p>
+              <ul className="flex flex-col gap-2">
+                {offers.map((offer) => (
+                  <li
+                    key={offer.plan}
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-lg border p-3"
+                  >
+                    <span>
+                      <span className="font-medium">{offer.label}</span>{" "}
+                      <span className="text-muted-foreground">
+                        {offer.price}
+                      </span>
+                      <span className="block text-xs text-muted-foreground">
+                        {offer.includes}
+                      </span>
+                    </span>
+                    <Button asChild size="sm">
+                      <a href={`/checkout?plan=${offer.plan}`}>
+                        Upgrade to {offer.label}
+                      </a>
+                    </Button>
+                  </li>
+                ))}
+              </ul>
+            </div>
           ) : (
             <p className="text-muted-foreground">
-              Solo includes up to 5 clients. Contact us to upgrade to Studio.
+              You&apos;re on the top tier — thank you for backing GhostDesk.
             </p>
           )}
 
-          <div className="mt-2 flex flex-wrap items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3">
             {hasPortal && (
               <Button asChild variant="outline" size="sm">
                 <a href="/billing/portal">Manage billing</a>
@@ -251,9 +305,9 @@ export default async function SettingsPage({
             </form>
           ) : (
             <p className="text-sm text-muted-foreground">
-              On Solo, client approval pages use neutral GhostDesk styling.
-              Upgrade to Studio to put your own logo and color on everything
-              your clients see.
+              On Free and Solo, client approval pages use neutral GhostDesk
+              styling. Upgrade to Studio to put your own logo and color on
+              everything your clients see.
             </p>
           )}
         </CardContent>

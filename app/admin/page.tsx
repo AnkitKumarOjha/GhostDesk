@@ -40,6 +40,7 @@ import {
 } from "@/lib/admin-revenue";
 import { foundingLimit } from "@/lib/founding";
 import { isActivated } from "@/lib/onboarding";
+import { planLabel } from "@/lib/plan";
 import { totalUnreadForAdmin } from "@/lib/chat";
 import {
   requireAdmin,
@@ -532,7 +533,7 @@ export default async function AdminPage({
                         workspace.plan === "studio" ? "default" : "outline"
                       }
                     >
-                      {workspace.plan}
+                      {planLabel(workspace.plan, false)}
                     </Badge>{" "}
                     {workspace.founding && (
                       <Badge variant="secondary">founding</Badge>
