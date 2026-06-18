@@ -2,10 +2,12 @@
 
 import { redirect } from "next/navigation";
 import { z } from "zod";
+import { reconcileUnclaimedSubscriptions } from "@/lib/billing/reconcile";
 import { renderEmail } from "@/lib/email-templates";
 import { sendEmail } from "@/lib/email";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { ensureUserAndWorkspace } from "@/lib/workspace";
 
 const emailSchema = z.string().trim().email();
 const passwordSchema = z.string().min(8, "Use at least 8 characters");
@@ -179,6 +181,28 @@ export async function signInWithPassword(formData: FormData) {
       ),
     );
   }
+
+  // Claim any purchase made logged-out with this email (D2). The callback
+  // handles the magic-link/OAuth paths; password sign-in lands here instead.
+  try {
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+    if (user?.email) {
+      const { workspace } = await ensureUserAndWorkspace({
+        id: user.id,
+        email: user.email,
+        name:
+          typeof user.user_metadata?.name === "string"
+            ? user.user_metadata.name
+            : null,
+      });
+      await reconcileUnclaimedSubscriptions(user.email, workspace.id);
+    }
+  } catch (reconcileError) {
+    console.error("post-login reconcile failed:", reconcileError);
+  }
+
   redirect(next);
 }
 

@@ -5,9 +5,9 @@
 // (D2.4); the landing page is also ISR at 60s, so a purchase reflects within
 // the window.
 import { unstable_cache } from "next/cache";
-import { eq } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 import { getDb } from "@/db";
-import { workspaces } from "@/db/schema";
+import { unclaimedSubscriptions, workspaces } from "@/db/schema";
 
 export const FOUNDING_CACHE_TAG = "founding-spots";
 
@@ -19,7 +19,22 @@ export function foundingLimit(
 }
 
 async function countFoundingWorkspaces(): Promise<number> {
-  return getDb().$count(workspaces, eq(workspaces.founding, true));
+  const db = getDb();
+  // Active founding workspaces, plus founding purchases still unclaimed (a
+  // logged-out buyer who hasn't logged in yet) so spots can't be oversold.
+  // Claimed unclaimed rows become workspace.founding, so there's no double count.
+  const [claimed, pending] = await Promise.all([
+    db.$count(workspaces, eq(workspaces.founding, true)),
+    db.$count(
+      unclaimedSubscriptions,
+      and(
+        eq(unclaimedSubscriptions.founding, true),
+        eq(unclaimedSubscriptions.status, "active"),
+        isNull(unclaimedSubscriptions.claimedAt),
+      ),
+    ),
+  ]);
+  return claimed + pending;
 }
 
 const cachedFoundingCount = unstable_cache(

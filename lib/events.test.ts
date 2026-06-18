@@ -29,6 +29,8 @@ describe("EVENT_NAMES", () => {
       "section_view",
       "cta_click",
       "checkout_start",
+      "subscription_activated",
+      "payment_failed",
       "lead_created",
       "chat_started",
       "chat_message_sent",

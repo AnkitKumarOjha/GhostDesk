@@ -1,6 +1,7 @@
 import {
   boolean,
   date,
+  index,
   integer,
   jsonb,
   pgEnum,
@@ -316,6 +317,37 @@ export const paymentEvents = pgTable("payment_events", {
     .notNull()
     .defaultNow(),
 });
+
+// Unclaimed subscriptions (D2): a purchase whose webhook carried no workspace
+// id — e.g. a logged-out buyer from the landing page. Keyed by buyer email and
+// reconciled into a real subscription on that email's next login. Holds buyer
+// emails, so server-only access (no PostgREST): RLS on with no policy.
+export const unclaimedSubscriptions = pgTable(
+  "unclaimed_subscriptions",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    // Buyer email from the payment (lowercased) — the reconciliation key.
+    email: text("email").notNull(),
+    provider: text("provider").notNull().default("dodo"),
+    // Provider subscription id — unique so re-deliveries upsert idempotently.
+    externalId: text("external_id").unique(),
+    plan: text("plan"),
+    founding: boolean("founding").notNull().default(false),
+    status: text("status"),
+    currentPeriodEnd: timestamp("current_period_end", { withTimezone: true }),
+    customerId: text("customer_id"),
+    payload: jsonb("payload"),
+    // Set once a logging-in user with this email claims it.
+    claimedAt: timestamp("claimed_at", { withTimezone: true }),
+    claimedWorkspaceId: uuid("claimed_workspace_id").references(
+      () => workspaces.id,
+    ),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [index("unclaimed_subscriptions_email_idx").on(table.email)],
+);
 
 // In-app notifications (D4.2): workspace-scoped bell feed. Server-only access
 // (no PostgREST), so RLS is enabled with no policy (deny by default).

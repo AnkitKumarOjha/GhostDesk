@@ -28,6 +28,7 @@ const rlsSql = readFileSync(
 const SERVER_ONLY_TABLES = new Set([
   "leads",
   "payment_events",
+  "unclaimed_subscriptions",
   "notifications",
   "chat_conversations",
   "chat_messages",

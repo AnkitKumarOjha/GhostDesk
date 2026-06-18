@@ -5,7 +5,12 @@ import DodoPayments from "dodopayments";
 import { Webhook } from "standardwebhooks";
 import { buildCheckoutUrl } from "./checkout-link";
 import { linkForPlanChoice, planForProduct, type DodoConfig } from "./config";
-import type { BillingEvent, BillingProvider, NormalizedWebhook } from "./index";
+import type {
+  BillingEvent,
+  BillingProvider,
+  NormalizedWebhook,
+  UnclaimedEvent,
+} from "./index";
 
 // Minimal view of the verified webhook payload (see dodopayments
 // webhook-events: WebhookPayload { type, timestamp, data }).
@@ -17,7 +22,7 @@ interface DodoWebhookData {
   metadata?: Record<string, string>;
   next_billing_date?: string | null;
   cancelled_at?: string | null;
-  customer?: { customer_id?: string };
+  customer?: { customer_id?: string; email?: string };
 }
 interface DodoWebhook {
   type?: string;
@@ -67,6 +72,48 @@ export function dodoEventToBillingEvent(
   };
 }
 
+/**
+ * Same lifecycle event, but with no workspace id in the metadata (a logged-out
+ * landing purchase). Resolved to a buyer email so the webhook can store it as
+ * unclaimed and reconcile on next login. Pure — unit-tested with fixtures.
+ */
+export function dodoEventToUnclaimed(
+  evt: DodoWebhook,
+  config: DodoConfig,
+): UnclaimedEvent | null {
+  const type = evt.type ?? "";
+  if (!type.startsWith("subscription.")) return null;
+
+  const data = evt.data;
+  if (!data || data.payload_type !== "Subscription") return null;
+
+  // This is the *unclaimed* path only — a matched workspace goes through
+  // dodoEventToBillingEvent instead.
+  if (data.metadata?.workspace_id) return null;
+
+  const email = data.customer?.email ?? data.metadata?.user_email;
+  const subscriptionId = data.subscription_id;
+  if (!email || !subscriptionId) return null;
+
+  const resolved = data.product_id
+    ? planForProduct(data.product_id, config)
+    : null;
+  const canceled = CANCEL_TYPES.has(type);
+  const period = data.next_billing_date ? new Date(data.next_billing_date) : null;
+
+  return {
+    email,
+    externalId: subscriptionId,
+    plan: resolved?.plan ?? null,
+    founding: resolved?.founding ?? false,
+    status: data.status ?? (canceled ? "canceled" : "active"),
+    canceled,
+    currentPeriodEnd:
+      period && !Number.isNaN(period.getTime()) ? period : null,
+    customerId: data.customer?.customer_id ?? null,
+  };
+}
+
 export function createDodoProvider(config: DodoConfig): BillingProvider {
   return {
     name: "dodo",
@@ -99,11 +146,15 @@ export function createDodoProvider(config: DodoConfig): BillingProvider {
         headers,
       ) as DodoWebhook;
 
+      const billingEvent = dodoEventToBillingEvent(verified, config);
       const result: NormalizedWebhook = {
         eventId: headers["webhook-id"],
         rawType: verified.type ?? "unknown",
         payload: verified,
-        billingEvent: dodoEventToBillingEvent(verified, config),
+        billingEvent,
+        // A matched workspace takes priority; only fall back to the unclaimed
+        // (email-keyed) path when no workspace id was present.
+        unclaimed: billingEvent ? null : dodoEventToUnclaimed(verified, config),
       };
       return result;
     },

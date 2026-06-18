@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { type NextRequest } from "next/server";
 import { type EmailOtpType } from "@supabase/supabase-js";
+import { reconcileUnclaimedSubscriptions } from "@/lib/billing/reconcile";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { ensureUserAndWorkspace } from "@/lib/workspace";
 
@@ -68,7 +69,7 @@ export async function handleAuthCallback(request: NextRequest): Promise<never> {
       data: { user },
     } = await supabase.auth.getUser();
     if (user?.email) {
-      await ensureUserAndWorkspace({
+      const { workspace } = await ensureUserAndWorkspace({
         id: user.id,
         email: user.email,
         name:
@@ -76,6 +77,8 @@ export async function handleAuthCallback(request: NextRequest): Promise<never> {
             ? user.user_metadata.name
             : null,
       });
+      // Claim any purchase made logged-out with this email (D2).
+      await reconcileUnclaimedSubscriptions(user.email, workspace.id);
     }
   } catch (error) {
     console.error("auth callback bootstrap failed (will retry on /app):", error);

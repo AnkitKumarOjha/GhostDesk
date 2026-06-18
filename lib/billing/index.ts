@@ -36,13 +36,30 @@ export interface BillingEvent {
   customerId?: string | null;
 }
 
+/**
+ * A subscription whose webhook carried no workspace id (a logged-out landing
+ * purchase). Recorded keyed by buyer email and reconciled on next login.
+ */
+export interface UnclaimedEvent {
+  email: string;
+  externalId: string;
+  plan: Plan | null;
+  founding: boolean;
+  status: string;
+  canceled: boolean;
+  currentPeriodEnd: Date | null;
+  customerId: string | null;
+}
+
 /** Verified, idempotency-ready webhook (D2.3 stores payload + dedupes by id). */
 export interface NormalizedWebhook {
   eventId: string;
   rawType: string;
   payload: unknown;
-  /** null = recorded for audit but no plan/subscription change. */
+  /** null = no workspace-matched plan change (audit-only, or unclaimed below). */
   billingEvent: BillingEvent | null;
+  /** Set when the event matched no workspace but a buyer email (unclaimed). */
+  unclaimed?: UnclaimedEvent | null;
 }
 
 export interface BillingProvider {
@@ -94,6 +111,35 @@ export function planAfterEvent(event: BillingEvent): Plan | null {
 export function foundingAfterEvent(event: BillingEvent): boolean | undefined {
   if (event.type === "subscription_canceled") return false;
   return event.founding;
+}
+
+/**
+ * Turns a stored unclaimed subscription into a normal BillingEvent once a
+ * workspace claims it (on the buyer's next login). Pure — split out for tests.
+ */
+export function billingEventFromUnclaimed(
+  unclaimed: {
+    externalId: string | null;
+    plan: Plan | null;
+    founding: boolean;
+    status: string | null;
+    currentPeriodEnd: Date | null;
+    customerId: string | null;
+    id: string;
+  },
+  workspaceId: string,
+): BillingEvent {
+  const canceled = unclaimed.status === "canceled";
+  return {
+    type: canceled ? "subscription_canceled" : "subscription_updated",
+    externalId: unclaimed.externalId ?? `unclaimed:${unclaimed.id}`,
+    workspaceId,
+    plan: unclaimed.plan,
+    founding: unclaimed.founding,
+    status: unclaimed.status ?? "active",
+    currentPeriodEnd: unclaimed.currentPeriodEnd,
+    customerId: unclaimed.customerId,
+  };
 }
 
 export async function applyBillingEvent(event: BillingEvent): Promise<void> {
