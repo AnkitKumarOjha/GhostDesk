@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { isAdminEmail } from "@/lib/admin";
+import { canCreateClient, workspaceBranding } from "@/lib/plan";
 import {
+  foundingAfterEvent,
   getBillingProvider,
   planAfterEvent,
   subscriptionValuesFromEvent,
@@ -44,12 +46,60 @@ describe("subscriptionValuesFromEvent", () => {
 });
 
 describe("planAfterEvent", () => {
-  it("applies the event plan on updates and drops to solo on cancel", () => {
+  it("applies the event plan on updates and drops to free on cancel", () => {
     expect(planAfterEvent(baseEvent)).toBe("studio");
     expect(
       planAfterEvent({ ...baseEvent, type: "subscription_canceled" }),
-    ).toBe("solo");
+    ).toBe("free");
     expect(planAfterEvent({ ...baseEvent, plan: null })).toBeNull();
+  });
+});
+
+describe("free → studio via a webhook activation", () => {
+  it("a free workspace activated to studio reads as studio with studio limits", () => {
+    // Simulated studio activation event (what the webhook applies).
+    const event: BillingEvent = {
+      type: "subscription_updated",
+      externalId: "sub_studio",
+      workspaceId: "ws-free-1",
+      plan: "studio",
+      founding: false,
+      status: "active",
+      currentPeriodEnd: null,
+    };
+    const newPlan = planAfterEvent(event);
+    expect(newPlan).toBe("studio");
+
+    // The workspace now reads with Studio limits: unlimited clients + white-label.
+    expect(
+      canCreateClient({
+        plan: newPlan!,
+        founding: false,
+        currentClientCount: 50,
+      }).allowed,
+    ).toBe(true);
+    expect(
+      workspaceBranding({
+        plan: newPlan!,
+        founding: false,
+        logoUrl: "https://x/logo.png",
+        accentColor: "#0a66c2",
+      }),
+    ).not.toBeNull();
+  });
+
+  it("founding activation sets the founding flag", () => {
+    const event: BillingEvent = {
+      type: "subscription_updated",
+      externalId: "sub_founding",
+      workspaceId: "ws-free-2",
+      plan: "studio",
+      founding: true,
+      status: "active",
+      currentPeriodEnd: null,
+    };
+    expect(foundingAfterEvent(event)).toBe(true);
+    expect(planAfterEvent(event)).toBe("studio");
   });
 });
 

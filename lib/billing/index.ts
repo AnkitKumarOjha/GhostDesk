@@ -101,9 +101,9 @@ export function subscriptionValuesFromEvent(event: BillingEvent): {
   };
 }
 
-/** A canceled subscription drops the workspace back to Solo. */
+/** A canceled subscription drops the workspace back to the unpaid Free plan. */
 export function planAfterEvent(event: BillingEvent): Plan | null {
-  if (event.type === "subscription_canceled") return "solo";
+  if (event.type === "subscription_canceled") return "free";
   return event.plan;
 }
 

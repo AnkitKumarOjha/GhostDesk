@@ -59,7 +59,12 @@ export async function GET(request: NextRequest) {
   }
 
   if (!url) {
-    // No Dodo link configured (manual mode) — nudge to the right place.
+    // Only reached when the plan's hosted link is genuinely missing (Dodo not
+    // configured, or DODO_LINK_<plan> unset) — log clearly so it's findable.
+    console.warn(
+      `checkout: no hosted link for plan "${planChoice}" (provider=${provider.name}). ` +
+        `Set DODO_LINK_${planChoice.toUpperCase()} and the Dodo keys to enable in-app checkout.`,
+    );
     redirect(user ? "/app/settings?billing=manual" : "/#pricing");
   }
 

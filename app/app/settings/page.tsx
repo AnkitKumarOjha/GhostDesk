@@ -38,7 +38,8 @@ export default async function SettingsPage({
   const { saved, error, billing } = await searchParams;
   const billingNotice: Record<string, string> = {
     cancelled: "Checkout cancelled — no charge was made.",
-    manual: "Online checkout isn't set up yet. Email us to upgrade.",
+    manual:
+      "Online checkout is briefly unavailable — email ankit@rightcoder.net and we'll upgrade you right away.",
     error: "Couldn't start checkout. Please try again in a moment.",
     "portal-unavailable":
       "Couldn't open the billing portal — email ankit@rightcoder.net to change or cancel.",
