@@ -22,18 +22,17 @@ async function countFoundingWorkspaces(): Promise<number> {
   const db = getDb();
   // Active founding workspaces, plus founding purchases still unclaimed (a
   // logged-out buyer who hasn't logged in yet) so spots can't be oversold.
-  // Claimed unclaimed rows become workspace.founding, so there's no double count.
-  const [claimed, pending] = await Promise.all([
-    db.$count(workspaces, eq(workspaces.founding, true)),
-    db.$count(
-      unclaimedSubscriptions,
-      and(
-        eq(unclaimedSubscriptions.founding, true),
-        eq(unclaimedSubscriptions.status, "active"),
-        isNull(unclaimedSubscriptions.claimedAt),
-      ),
+  // Claimed unclaimed rows become workspace.founding, so there's no double
+  // count. Run sequentially (not Promise.all) to use one pooled connection.
+  const claimed = await db.$count(workspaces, eq(workspaces.founding, true));
+  const pending = await db.$count(
+    unclaimedSubscriptions,
+    and(
+      eq(unclaimedSubscriptions.founding, true),
+      eq(unclaimedSubscriptions.status, "active"),
+      isNull(unclaimedSubscriptions.claimedAt),
     ),
-  ]);
+  );
   return claimed + pending;
 }
 
