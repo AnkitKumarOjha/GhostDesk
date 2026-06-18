@@ -14,7 +14,8 @@ import { manualProvider } from "./manual";
 export type PlanChoice = "solo" | "studio" | "founding";
 
 export interface CheckoutContext {
-  workspaceId: string;
+  /** null for logged-out landing-page purchases (matched later by email). */
+  workspaceId: string | null;
   planChoice: PlanChoice;
   email: string | null;
   successUrl: string;

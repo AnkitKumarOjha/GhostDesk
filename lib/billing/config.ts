@@ -16,6 +16,13 @@ export interface DodoConfig {
     studio: string;
     founding: string;
   };
+  /** Hosted static payment links per plan (optional; checkout falls back to
+   * manual mode when a link is missing). */
+  links: {
+    solo?: string;
+    studio?: string;
+    founding?: string;
+  };
 }
 
 /** Returns config only when fully set up; otherwise null (manual mode). */
@@ -37,7 +44,20 @@ export function getDodoConfig(
     mode,
     environment: mode === "live" ? "live_mode" : "test_mode",
     products: { solo, studio, founding },
+    links: {
+      solo: env.DODO_LINK_SOLO,
+      studio: env.DODO_LINK_STUDIO,
+      founding: env.DODO_LINK_FOUNDING,
+    },
   };
+}
+
+/** The hosted static payment link for a plan choice, when configured. */
+export function linkForPlanChoice(
+  choice: "solo" | "studio" | "founding",
+  config: DodoConfig,
+): string | undefined {
+  return config.links[choice];
 }
 
 export interface ResolvedPlan {
@@ -58,12 +78,4 @@ export function planForProduct(
     return { plan: "studio", founding: true };
   }
   return null;
-}
-
-/** Maps our checkout plan choice to the Dodo product id. */
-export function productForPlanChoice(
-  choice: "solo" | "studio" | "founding",
-  config: DodoConfig,
-): string {
-  return config.products[choice];
 }

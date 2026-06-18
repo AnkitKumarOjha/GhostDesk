@@ -3,11 +3,8 @@
 // spec — nothing invented. Test mode until Human Gate D.
 import DodoPayments from "dodopayments";
 import { Webhook } from "standardwebhooks";
-import {
-  planForProduct,
-  productForPlanChoice,
-  type DodoConfig,
-} from "./config";
+import { buildCheckoutUrl } from "./checkout-link";
+import { linkForPlanChoice, planForProduct, type DodoConfig } from "./config";
 import type { BillingEvent, BillingProvider, NormalizedWebhook } from "./index";
 
 // Minimal view of the verified webhook payload (see dodopayments
@@ -76,22 +73,17 @@ export function createDodoProvider(config: DodoConfig): BillingProvider {
     mode: config.mode,
 
     async createCheckoutUrl(ctx) {
-      const client = new DodoPayments({
-        bearerToken: config.apiKey,
-        environment: config.environment,
+      // Hosted static payment links: no API round-trip, just our env link with
+      // the return URL + buyer metadata appended. Logged-out buyers have no
+      // workspace id; the webhook matches those by email instead.
+      const link = linkForPlanChoice(ctx.planChoice, config);
+      if (!link) return null;
+      return buildCheckoutUrl({
+        link,
+        redirectUrl: ctx.successUrl,
+        workspaceId: ctx.workspaceId,
+        email: ctx.email,
       });
-      const session = await client.checkoutSessions.create({
-        product_cart: [
-          { product_id: productForPlanChoice(ctx.planChoice, config), quantity: 1 },
-        ],
-        return_url: ctx.successUrl,
-        cancel_url: ctx.cancelUrl,
-        metadata: {
-          workspace_id: ctx.workspaceId,
-          plan_choice: ctx.planChoice,
-        },
-      });
-      return session.checkout_url ?? null;
     },
 
     async parseWebhook(request) {

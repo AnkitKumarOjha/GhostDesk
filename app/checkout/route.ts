@@ -1,7 +1,8 @@
-// Checkout entry (D2.2): /checkout?plan=solo|studio|founding. Requires auth
-// (so the buyer's workspace id rides in Dodo metadata); unauthenticated
-// visitors are sent to login with a next= back to here. Creates the hosted
-// checkout session on click and 302s to it.
+// Checkout entry (D2): /checkout?plan=solo|studio|founding. Builds the hosted
+// Dodo static link via lib/billing and 302s to it. Works logged-in (the
+// buyer's workspace id + email ride in Dodo metadata so the webhook matches
+// instantly) AND logged-out (landing-page purchase — no workspace yet; the
+// webhook records it as unclaimed and reconciles on that email's next login).
 import { redirect } from "next/navigation";
 import { type NextRequest } from "next/server";
 import { getBillingProvider, type PlanChoice } from "@/lib/billing";
@@ -25,42 +26,45 @@ export async function GET(request: NextRequest) {
     data: { user },
   } = await supabase.auth.getUser();
 
-  if (!user || !user.email) {
-    const next = `/checkout?plan=${planChoice}`;
-    redirect(`/login?next=${encodeURIComponent(next)}`);
+  // Logged-in: attach workspace + email so the webhook matches immediately.
+  // Logged-out: proceed anonymously (reconciled by email post-purchase).
+  let workspaceId: string | null = null;
+  let email: string | null = null;
+  if (user?.email) {
+    const { workspace } = await ensureUserAndWorkspace({
+      id: user.id,
+      email: user.email,
+      name:
+        typeof user.user_metadata?.name === "string"
+          ? user.user_metadata.name
+          : null,
+    });
+    workspaceId = workspace.id;
+    email = user.email;
   }
-
-  const { workspace } = await ensureUserAndWorkspace({
-    id: user.id,
-    email: user.email,
-    name:
-      typeof user.user_metadata?.name === "string"
-        ? user.user_metadata.name
-        : null,
-  });
 
   const provider = getBillingProvider();
   let url: string | null = null;
   try {
     url = await provider.createCheckoutUrl({
-      workspaceId: workspace.id,
+      workspaceId,
       planChoice,
-      email: user.email,
-      successUrl: `${appUrl}/app/billing/success?plan=${planChoice}`,
-      cancelUrl: `${appUrl}/app/settings?billing=cancelled`,
+      email,
+      successUrl: `${appUrl}/checkout/success?plan=${planChoice}`,
+      cancelUrl: `${appUrl}/#pricing`,
     });
   } catch (error) {
-    console.error("checkout session creation failed:", error);
-    redirect("/app/settings?billing=error");
+    console.error("checkout link build failed:", error);
+    redirect(user ? "/app/settings?billing=error" : "/#pricing");
   }
 
   if (!url) {
-    // Manual mode (no Dodo configured) or no link set — fall back to settings.
-    redirect("/app/settings?billing=manual");
+    // No Dodo link configured (manual mode) — nudge to the right place.
+    redirect(user ? "/app/settings?billing=manual" : "/#pricing");
   }
 
   await logEvent("checkout_start", {
-    workspaceId: workspace.id,
+    workspaceId,
     meta: { plan: planChoice, provider: provider.name },
   });
 
