@@ -183,3 +183,60 @@
   outline-offset: 2px;
   border-radius: 6px;
 }
+
+/* Checkout-success celebration (D2). Calm by default; motion only when allowed.
+   Checkmark draws in; a few confetti pieces fall once. */
+@keyframes gd-check-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes gd-pop-in {
+  0% {
+    transform: scale(0.6);
+    opacity: 0;
+  }
+  60% {
+    transform: scale(1.06);
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+@keyframes gd-confetti-fall {
+  0% {
+    transform: translateY(-10px) rotate(0deg);
+    opacity: 0;
+  }
+  10% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(120px) rotate(320deg);
+    opacity: 0;
+  }
+}
+.gd-check-ring {
+  animation: gd-pop-in 0.45s ease-out both;
+}
+.gd-check-path {
+  stroke-dasharray: 32;
+  stroke-dashoffset: 32;
+  animation: gd-check-draw 0.5s ease-out 0.35s forwards;
+}
+.gd-confetti span {
+  animation: gd-confetti-fall 1.5s ease-in forwards;
+}
+@media (prefers-reduced-motion: reduce) {
+  .gd-check-ring,
+  .gd-check-path {
+    animation: none;
+  }
+  .gd-check-path {
+    stroke-dashoffset: 0;
+  }
+  .gd-confetti {
+    display: none;
+  }
+}

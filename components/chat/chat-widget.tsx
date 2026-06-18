@@ -118,6 +118,19 @@ export function ChatWidget({ variant }: { variant: "app" | "public" }) {
     }
   }, [messages, open]);
 
+  // Let other pages (e.g. /checkout/success) open the panel via a global event.
+  useEffect(() => {
+    function openFromEvent() {
+      if (typeof window !== "undefined") {
+        localStorage.setItem(SEEN_KEY, String(Date.now()));
+      }
+      setOpen(true);
+      if (!cid && variant === "app") void startConversation();
+    }
+    window.addEventListener("gd:open-chat", openFromEvent);
+    return () => window.removeEventListener("gd:open-chat", openFromEvent);
+  }, [cid, variant, startConversation]);
+
   async function handleOpen() {
     if (typeof window !== "undefined") {
       localStorage.setItem(SEEN_KEY, String(Date.now()));
